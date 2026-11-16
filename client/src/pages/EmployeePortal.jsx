@@ -1246,8 +1246,8 @@ export default function EmployeePortal({ onShowToast }) {
               : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
           }`}
         >
-          <Calendar className="w-4 h-4" />
-          Attendance History
+          <BarChart3 className="w-4 h-4" />
+          Attendance & Monthly Graph
         </button>
 
         <button
@@ -1299,75 +1299,593 @@ export default function EmployeePortal({ onShowToast }) {
         </button>
       </div>
 
-      {/* Tab 1: Attendance History */}
+      {/* Tab 1: Attendance History & Monthly Graph */}
       {activeSubTab === 'attendance' && (
-        <div className="rounded-2xl bg-white dark:bg-[#131C2E] border border-slate-200 dark:border-[#1E293B] overflow-hidden shadow-sm">
-          <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              Recent Attendance Records (Last 30 Days)
-            </h3>
-            <span className="text-xs text-slate-400">Total: {portalData?.attendanceHistory?.length || 0} days recorded</span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-[#0E1626] text-slate-400 border-b border-slate-100 dark:border-slate-800 font-medium">
-                <tr>
-                  <th className="px-6 py-3">Date</th>
-                  <th className="px-6 py-3">Shift</th>
-                  <th className="px-6 py-3">Check In</th>
-                  <th className="px-6 py-3">Check Out</th>
-                  <th className="px-6 py-3">Hours Worked</th>
-                  <th className="px-6 py-3">Overtime</th>
-                  <th className="px-6 py-3">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
-                {portalData?.attendanceHistory && portalData.attendanceHistory.length > 0 ? (
-                  portalData.attendanceHistory.map((item, idx) => (
-                    <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
-                      <td className="px-6 py-3.5 font-medium text-slate-900 dark:text-white">
-                        {item.date}
-                      </td>
-                      <td className="px-6 py-3.5 text-slate-400">
-                        {shift?.name || 'General Shift'}
-                      </td>
-                      <td className="px-6 py-3.5 font-mono text-slate-300">
-                        {item.check_in || '—'}
-                      </td>
-                      <td className="px-6 py-3.5 font-mono text-slate-300">
-                        {item.check_out || '—'}
-                      </td>
-                      <td className="px-6 py-3.5 font-semibold text-slate-200">
-                        {item.total_hours ? `${item.total_hours} hrs` : '—'}
-                      </td>
-                      <td className="px-6 py-3.5 font-mono text-purple-400">
-                        {item.overtime_hours > 0 ? `+${item.overtime_hours} hrs` : '0h'}
-                      </td>
-                      <td className="px-6 py-3.5">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${
+        <div className="space-y-6">
+          {/* Main Monthly Attendance Graph Card */}
+          <div className="rounded-2xl bg-white dark:bg-[#131C2E] border border-slate-200 dark:border-[#1E293B] p-6 shadow-sm">
+            {/* Header with Title & Controls */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-[#1E2B3E]">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                  <BarChart3 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    Monthly Attendance Graph
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                      {monthlyGraphData.totalDaysInMonth} Days
+                    </span>
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Day-by-day attendance tracking, working hours & overtime for <span className="text-slate-700 dark:text-slate-200 font-semibold">{employee?.full_name || employee?.name}</span> ({employee?.id})
+                  </p>
+                </div>
+              </div>
+
+              {/* Month Selector & View Mode Switcher */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                {/* Month Navigator */}
+                <div className="flex items-center rounded-xl bg-slate-50 dark:bg-[#0B101D] border border-slate-200 dark:border-[#24334B] p-1">
+                  <button
+                    onClick={() => handleMonthShift(1)}
+                    disabled={availableMonths.findIndex(m => m.value === selectedMonth) >= availableMonths.length - 1}
+                    className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-30 transition-colors"
+                    title="Previous Month"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <select
+                    value={selectedMonth}
+                    onChange={(e) => {
+                      setSelectedMonth(e.target.value);
+                      setSelectedDayDetail(null);
+                    }}
+                    className="bg-transparent text-xs font-semibold text-slate-700 dark:text-slate-200 px-2 py-1 focus:outline-none cursor-pointer"
+                  >
+                    {availableMonths.map((m) => (
+                      <option key={m.value} value={m.value} className="bg-slate-900 text-white">
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={() => handleMonthShift(-1)}
+                    disabled={availableMonths.findIndex(m => m.value === selectedMonth) <= 0}
+                    className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-30 transition-colors"
+                    title="Next Month"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* View Mode Toggle */}
+                <div className="flex items-center rounded-xl bg-slate-50 dark:bg-[#0B101D] border border-slate-200 dark:border-[#24334B] p-1 text-xs">
+                  <button
+                    onClick={() => setGraphViewMode('bars')}
+                    className={`px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 ${
+                      graphViewMode === 'bars'
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    <BarChart3 className="w-3.5 h-3.5" />
+                    <span>Daily Hours</span>
+                  </button>
+                  <button
+                    onClick={() => setGraphViewMode('trend')}
+                    className={`px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 ${
+                      graphViewMode === 'trend'
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    <TrendingUp className="w-3.5 h-3.5" />
+                    <span>Pace Curve</span>
+                  </button>
+                  <button
+                    onClick={() => setGraphViewMode('calendar')}
+                    className={`px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 ${
+                      graphViewMode === 'calendar'
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    <CalendarDays className="w-3.5 h-3.5" />
+                    <span>Calendar</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Monthly KPI Stats Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 my-5">
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B101D] border border-slate-100 dark:border-[#1E2B3E]">
+                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>Attendance Rate</span>
+                  <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                </div>
+                <div className="text-xl font-bold text-slate-900 dark:text-white mt-1">
+                  {monthlyGraphData.attendanceRate}%
+                </div>
+                <span className="text-[10px] text-emerald-400 font-semibold">
+                  {monthlyGraphData.daysPresentCount} of {monthlyGraphData.workDaysCount} Workdays Present
+                </span>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B101D] border border-slate-100 dark:border-[#1E2B3E]">
+                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>Total Logged Hours</span>
+                  <Clock className="w-3.5 h-3.5 text-blue-400" />
+                </div>
+                <div className="text-xl font-bold text-slate-900 dark:text-white mt-1">
+                  {monthlyGraphData.totalHoursLogged} hrs
+                </div>
+                <span className="text-[10px] text-slate-400">
+                  Target: {monthlyGraphData.workDaysCount * 8} hrs ({Math.round((monthlyGraphData.totalHoursLogged / Math.max(1, monthlyGraphData.workDaysCount * 8)) * 100)}% pace)
+                </span>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B101D] border border-slate-100 dark:border-[#1E2B3E]">
+                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>Overtime Logged</span>
+                  <Zap className="w-3.5 h-3.5 text-purple-400" />
+                </div>
+                <div className="text-xl font-bold text-purple-400 mt-1">
+                  +{monthlyGraphData.totalOtLogged} hrs
+                </div>
+                <span className="text-[10px] text-purple-300/80">
+                  Extra overtime compensation
+                </span>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B101D] border border-slate-100 dark:border-[#1E2B3E]">
+                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>Punctuality</span>
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+                </div>
+                <div className="text-xl font-bold text-amber-400 mt-1">
+                  {monthlyGraphData.daysLateCount} Late
+                </div>
+                <span className="text-[10px] text-slate-400">
+                  {monthlyGraphData.daysPresentCount - monthlyGraphData.daysLateCount} On-Time arrivals
+                </span>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B101D] border border-slate-100 dark:border-[#1E2B3E] col-span-2 sm:col-span-1">
+                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>Leaves & Rest</span>
+                  <Palmtree className="w-3.5 h-3.5 text-indigo-400" />
+                </div>
+                <div className="text-xl font-bold text-indigo-400 mt-1">
+                  {monthlyGraphData.daysLeaveCount} Paid Leaves
+                </div>
+                <span className="text-[10px] text-slate-400">
+                  {monthlyGraphData.daysAbsentCount} Absent • {monthlyGraphData.days.filter(d => d.isWeekend).length} Weekends
+                </span>
+              </div>
+            </div>
+
+            {/* View Mode 1: Daily Working Hours Bar Chart */}
+            {graphViewMode === 'bars' && (
+              <div className="relative pt-4">
+                {/* 8-Hour Reference Target Line Indicator */}
+                <div className="flex items-center justify-between text-[11px] text-slate-400 mb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-slate-300">Daily Working Hours Timeline</span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                      Standard Workday: 8.0 hrs
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-slate-500">Click any bar to inspect day details</span>
+                </div>
+
+                {/* Chart Box */}
+                <div className="relative h-64 w-full bg-slate-50/50 dark:bg-[#0B101D]/80 rounded-xl border border-slate-200/80 dark:border-[#1E293B] p-4 flex flex-col justify-between">
+                  {/* Y-Axis Gridlines */}
+                  <div className="absolute inset-x-4 top-4 bottom-10 flex flex-col justify-between pointer-events-none">
+                    <div className="flex items-center justify-between border-b border-dashed border-slate-200 dark:border-slate-800/80 pb-0.5">
+                      <span className="text-[9px] font-mono text-slate-500">12h</span>
+                      <span className="text-[9px] text-slate-600 dark:text-slate-700">Max Overtime</span>
+                    </div>
+                    <div className="flex items-center justify-between border-b border-dashed border-blue-500/40 pb-0.5">
+                      <span className="text-[9px] font-mono font-bold text-blue-400">8h</span>
+                      <span className="text-[9px] font-semibold text-blue-400/80">Standard Target (Shift Workday)</span>
+                    </div>
+                    <div className="flex items-center justify-between border-b border-dashed border-slate-200 dark:border-slate-800/80 pb-0.5">
+                      <span className="text-[9px] font-mono text-slate-500">4h</span>
+                      <span className="text-[9px] text-slate-600 dark:text-slate-700">Half Day</span>
+                    </div>
+                    <div className="border-b border-slate-300 dark:border-slate-700 pb-0.5">
+                      <span className="text-[9px] font-mono text-slate-500">0h</span>
+                    </div>
+                  </div>
+
+                  {/* Columns Container */}
+                  <div className="relative z-10 h-full flex items-end justify-between gap-1 sm:gap-1.5 px-2 pb-6 pt-2 overflow-x-auto">
+                    {monthlyGraphData.days.map((item) => {
+                      const maxScaleHours = 12;
+                      const barPercent = item.hours > 0
+                        ? Math.min(100, Math.max(8, (item.hours / maxScaleHours) * 100))
+                        : 0;
+                      const hasOt = item.overtimeHours > 0;
+                      const isHovered = hoveredDay?.day === item.day;
+                      const isSelected = selectedDayDetail?.day === item.day;
+
+                      return (
+                        <div
+                          key={item.day}
+                          onMouseEnter={() => setHoveredDay(item)}
+                          onMouseLeave={() => setHoveredDay(null)}
+                          onClick={() => setSelectedDayDetail(item)}
+                          className="flex-1 min-w-[14px] sm:min-w-[18px] max-w-[32px] h-full flex flex-col items-center justify-end group cursor-pointer relative"
+                        >
+                          {/* Floating Hover Tooltip */}
+                          {isHovered && (
+                            <div className="absolute -top-28 z-30 bg-slate-900 border border-slate-700 text-white text-[11px] p-2.5 rounded-xl shadow-2xl whitespace-nowrap pointer-events-none transform -translate-x-1/2 left-1/2 animate-in fade-in zoom-in-95">
+                              <div className="flex items-center justify-between gap-3 pb-1 border-b border-slate-800">
+                                <span className="font-bold text-white">
+                                  {item.dayOfWeek}, {item.dateStr}
+                                </span>
+                                <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                                  item.status === 'Present'
+                                    ? 'bg-emerald-500/20 text-emerald-400'
+                                    : item.status === 'Late Entry'
+                                    ? 'bg-amber-500/20 text-amber-400'
+                                    : item.status === 'Leave'
+                                    ? 'bg-blue-500/20 text-blue-400'
+                                    : item.status === 'Absent'
+                                    ? 'bg-rose-500/20 text-rose-400'
+                                    : 'bg-slate-700 text-slate-300'
+                                }`}>
+                                  {item.status}
+                                </span>
+                              </div>
+                              <div className="mt-1.5 space-y-0.5 text-[10px] text-slate-300">
+                                <div>Hours Worked: <span className="font-bold text-white">{item.hours} hrs</span> {hasOt ? `(+${item.overtimeHours}h OT)` : ''}</div>
+                                <div>Check In: <span className="text-slate-200">{item.checkIn}</span> • Out: <span className="text-slate-200">{item.checkOut}</span></div>
+                                {item.lateMinutes > 0 && <div className="text-amber-400">Late: +{item.lateMinutes} mins</div>}
+                                <div className="text-slate-400 text-[9px] pt-0.5">Punch Method: {item.punchMethod}</div>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* The Bar */}
+                          <div className="w-full flex flex-col justify-end items-center h-[160px] pb-1">
+                            {item.hours > 0 ? (
+                              <div
+                                style={{ height: `${barPercent}%` }}
+                                className={`w-full rounded-t-md transition-all duration-200 relative ${
+                                  isSelected
+                                    ? 'ring-2 ring-white scale-105'
+                                    : isHovered
+                                    ? 'scale-105'
+                                    : ''
+                                } ${
+                                  hasOt
+                                    ? 'bg-gradient-to-t from-indigo-600 via-purple-600 to-pink-500 shadow-md shadow-purple-500/20'
+                                    : item.status === 'Late Entry'
+                                    ? 'bg-gradient-to-t from-amber-600 to-amber-400 shadow-sm shadow-amber-500/20'
+                                    : item.status === 'Present'
+                                    ? 'bg-gradient-to-t from-emerald-600 to-emerald-400 shadow-sm shadow-emerald-500/20'
+                                    : 'bg-blue-600'
+                                }`}
+                              >
+                                {hasOt && (
+                                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-[8px] font-bold text-pink-300 bg-pink-950/80 px-1 rounded">
+                                    +{item.overtimeHours}
+                                  </span>
+                                )}
+                              </div>
+                            ) : item.status === 'Leave' ? (
+                              <div className="w-full h-8 rounded-t-md bg-blue-500/30 border border-blue-500/50"></div>
+                            ) : item.status === 'Absent' ? (
+                              <div className="w-full h-6 rounded-t-md bg-rose-500/30 border border-rose-500/60"></div>
+                            ) : item.isWeekend ? (
+                              <div className="w-full h-3 rounded-t-sm bg-slate-200 dark:bg-slate-800/40"></div>
+                            ) : (
+                              <div className="w-full h-3 rounded-t-sm border border-dashed border-slate-300 dark:border-slate-800"></div>
+                            )}
+                          </div>
+
+                          {/* Day Label */}
+                          <div className={`text-center mt-1 transition-colors ${
+                            item.isToday
+                              ? 'text-emerald-400 font-bold'
+                              : isSelected
+                              ? 'text-blue-400 font-bold'
+                              : item.isWeekend
+                              ? 'text-slate-400 dark:text-slate-600'
+                              : 'text-slate-600 dark:text-slate-400'
+                          }`}>
+                            <span className="text-[10px] block leading-tight font-mono">{String(item.day).padStart(2, '0')}</span>
+                            <span className="text-[8px] block opacity-75">{item.dayOfWeek[0]}</span>
+                          </div>
+
+                          {/* Indicator dot for today */}
+                          {item.isToday && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping absolute -bottom-1"></span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* View Mode 2: Cumulative Hours Trend Curve */}
+            {graphViewMode === 'trend' && (
+              <div className="relative pt-4">
+                <div className="flex items-center justify-between text-[11px] text-slate-400 mb-2">
+                  <span className="font-semibold text-slate-300">Cumulative Monthly Hours Pacing</span>
+                  <span className="text-[10px] text-slate-400">Actual Hours Logged vs Target Standard Pace</span>
+                </div>
+                <div className="h-64 w-full bg-slate-50/50 dark:bg-[#0B101D]/80 rounded-xl border border-slate-200/80 dark:border-[#1E293B] p-4 relative">
+                  <svg viewBox="0 0 500 160" className="w-full h-full overflow-visible">
+                    <defs>
+                      <linearGradient id="portalTrendGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.3" />
+                        <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.0" />
+                      </linearGradient>
+                    </defs>
+
+                    {/* Target baseline diagonal line */}
+                    <line x1="0" y1="150" x2="500" y2="15" stroke="#475569" strokeDasharray="4 4" strokeWidth="1.5" opacity="0.5" />
+
+                    {/* Build cumulative points */}
+                    {(() => {
+                      let cum = 0;
+                      const maxCum = Math.max(180, monthlyGraphData.workDaysCount * 8.5);
+                      const points = monthlyGraphData.days.map((d, idx) => {
+                        cum += d.hours;
+                        const x = (idx / (monthlyGraphData.days.length - 1)) * 500;
+                        const y = 150 - Math.min(140, (cum / maxCum) * 140);
+                        return { x, y, cum: cum.toFixed(1), day: d.day, hours: d.hours };
+                      });
+
+                      const pathD = points.reduce((acc, pt, idx) => {
+                        return idx === 0 ? `M ${pt.x} ${pt.y}` : `${acc} L ${pt.x} ${pt.y}`;
+                      }, '');
+
+                      const areaD = `${pathD} L 500 150 L 0 150 Z`;
+
+                      return (
+                        <>
+                          <path d={areaD} fill="url(#portalTrendGrad)" />
+                          <path d={pathD} fill="none" stroke="#3B82F6" strokeWidth="3" strokeLinecap="round" />
+                          {points.filter((_, i) => i % 4 === 0 || i === points.length - 1).map((pt, i) => (
+                            <g key={i}>
+                              <circle cx={pt.x} cy={pt.y} r="4" className="fill-blue-500 stroke-white dark:stroke-[#0B101D] stroke-2" />
+                              <text x={pt.x} y={pt.y - 8} textAnchor="middle" className="text-[9px] fill-slate-300 font-mono">
+                                {pt.cum}h
+                              </text>
+                            </g>
+                          ))}
+                        </>
+                      );
+                    })()}
+                  </svg>
+                </div>
+              </div>
+            )}
+
+            {/* View Mode 3: Monthly Calendar Grid */}
+            {graphViewMode === 'calendar' && (
+              <div className="relative pt-4">
+                <div className="grid grid-cols-7 gap-2">
+                  {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((dayName) => (
+                    <div key={dayName} className="text-center font-bold text-xs text-slate-400 py-1 border-b border-slate-800">
+                      {dayName}
+                    </div>
+                  ))}
+                  {monthlyGraphData.days.map((item) => {
+                    const isSelected = selectedDayDetail?.day === item.day;
+                    return (
+                      <div
+                        key={item.day}
+                        onClick={() => setSelectedDayDetail(item)}
+                        className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all ${
+                          isSelected
+                            ? 'ring-2 ring-blue-500 bg-blue-500/10'
+                            : 'hover:border-blue-500/40 bg-slate-50 dark:bg-[#0B101D]'
+                        } ${
                           item.status === 'Present'
-                            ? 'bg-emerald-500/15 text-emerald-400'
+                            ? 'border-emerald-500/30'
                             : item.status === 'Late Entry'
-                            ? 'bg-amber-500/15 text-amber-400'
+                            ? 'border-amber-500/30'
+                            : item.status === 'Leave'
+                            ? 'border-blue-500/30'
                             : item.status === 'Absent'
-                            ? 'bg-rose-500/15 text-rose-400'
-                            : 'bg-blue-500/15 text-blue-400'
-                        }`}>
-                          {item.status}
-                          {item.late_minutes > 0 ? ` (+${item.late_minutes}m)` : ''}
-                        </span>
+                            ? 'border-rose-500/30'
+                            : 'border-slate-200 dark:border-[#1E293B]'
+                        }`}
+                      >
+                        <div className="flex justify-between items-center">
+                          <span className={`text-xs font-bold ${item.isToday ? 'text-emerald-400 font-extrabold' : 'text-slate-300'}`}>
+                            {item.day}
+                          </span>
+                          <span className={`text-[9px] px-1 rounded font-semibold ${
+                            item.status === 'Present'
+                              ? 'bg-emerald-500/20 text-emerald-400'
+                              : item.status === 'Late Entry'
+                              ? 'bg-amber-500/20 text-amber-400'
+                              : item.status === 'Leave'
+                              ? 'bg-blue-500/20 text-blue-400'
+                              : item.status === 'Absent'
+                              ? 'bg-rose-500/20 text-rose-400'
+                              : 'text-slate-500'
+                          }`}>
+                            {item.status === 'Present' ? '8h+' : item.status}
+                          </span>
+                        </div>
+                        {item.hours > 0 ? (
+                          <div className="mt-1 text-[11px] font-bold text-white font-mono">
+                            {item.hours}h {item.overtimeHours > 0 ? `(+${item.overtimeHours} OT)` : ''}
+                          </div>
+                        ) : (
+                          <div className="mt-1 text-[10px] text-slate-500 italic">
+                            {item.isWeekend ? 'Weekend' : item.isFuture ? 'Scheduled' : '—'}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Interactive Color Legend */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-5 mt-5 border-t border-slate-100 dark:border-[#1E2B3E] text-xs">
+              <div className="flex flex-wrap items-center gap-4 text-slate-500 dark:text-slate-400 text-[11px]">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                  Present (On-Time)
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+                  Overtime Day (&gt; 8h)
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                  Late Entry
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                  Approved Leave
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                  Absent
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
+                  Weekend / Holiday
+                </span>
+              </div>
+              <span className="text-[11px] text-blue-400 font-medium">
+                Live Auto-Synced with Shift Punch Engine
+              </span>
+            </div>
+
+            {/* Selected Day Detailed Inspector Card */}
+            {selectedDayDetail && (
+              <div className="mt-5 p-4 rounded-xl bg-gradient-to-r from-blue-900/20 via-indigo-900/20 to-purple-900/20 border border-blue-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0 font-bold font-mono">
+                    {selectedDayDetail.day}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-white text-sm">
+                        {selectedDayDetail.dayOfWeek}, {selectedDayDetail.dateStr}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                        selectedDayDetail.status === 'Present'
+                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                          : selectedDayDetail.status === 'Late Entry'
+                          ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                          : selectedDayDetail.status === 'Leave'
+                          ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                          : 'bg-slate-700 text-slate-300'
+                      }`}>
+                        {selectedDayDetail.status}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-300 mt-0.5">
+                      Check In: <span className="text-white font-mono">{selectedDayDetail.checkIn}</span> • Check Out: <span className="text-white font-mono">{selectedDayDetail.checkOut}</span> • Method: <span className="text-blue-300">{selectedDayDetail.punchMethod}</span>
+                      {selectedDayDetail.lateMinutes > 0 ? ` • Late by ${selectedDayDetail.lateMinutes} mins` : ''}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 self-end sm:self-auto">
+                  <div className="text-right">
+                    <span className="text-xs text-slate-400 block">Logged Hours</span>
+                    <span className="text-lg font-bold text-white font-mono">
+                      {selectedDayDetail.hours} hrs {selectedDayDetail.overtimeHours > 0 ? `(+${selectedDayDetail.overtimeHours}h OT)` : ''}
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => setSelectedDayDetail(null)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  >
+                    <XCircle className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Table: Recent Attendance Records */}
+          <div className="rounded-2xl bg-white dark:bg-[#131C2E] border border-slate-200 dark:border-[#1E293B] overflow-hidden shadow-sm">
+            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Recent Attendance Records (Last 30 Days)
+              </h3>
+              <span className="text-xs text-slate-400">Total: {portalData?.attendanceHistory?.length || 0} days recorded</span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 dark:bg-[#0E1626] text-slate-400 border-b border-slate-100 dark:border-slate-800 font-medium">
+                  <tr>
+                    <th className="px-6 py-3">Date</th>
+                    <th className="px-6 py-3">Shift</th>
+                    <th className="px-6 py-3">Check In</th>
+                    <th className="px-6 py-3">Check Out</th>
+                    <th className="px-6 py-3">Hours Worked</th>
+                    <th className="px-6 py-3">Overtime</th>
+                    <th className="px-6 py-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
+                  {portalData?.attendanceHistory && portalData.attendanceHistory.length > 0 ? (
+                    portalData.attendanceHistory.map((item, idx) => (
+                      <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
+                        <td className="px-6 py-3.5 font-medium text-slate-900 dark:text-white">
+                          {item.date}
+                        </td>
+                        <td className="px-6 py-3.5 text-slate-400">
+                          {shift?.name || 'General Shift'}
+                        </td>
+                        <td className="px-6 py-3.5 font-mono text-slate-300">
+                          {item.check_in || '—'}
+                        </td>
+                        <td className="px-6 py-3.5 font-mono text-slate-300">
+                          {item.check_out || '—'}
+                        </td>
+                        <td className="px-6 py-3.5 font-semibold text-slate-200">
+                          {item.total_hours ? `${item.total_hours} hrs` : '—'}
+                        </td>
+                        <td className="px-6 py-3.5 font-mono text-purple-400">
+                          {item.overtime_hours > 0 ? `+${item.overtime_hours} hrs` : '0h'}
+                        </td>
+                        <td className="px-6 py-3.5">
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${
+                            item.status === 'Present'
+                              ? 'bg-emerald-500/15 text-emerald-400'
+                              : item.status === 'Late Entry'
+                              ? 'bg-amber-500/15 text-amber-400'
+                              : item.status === 'Absent'
+                              ? 'bg-rose-500/15 text-rose-400'
+                              : 'bg-blue-500/15 text-blue-400'
+                          }`}>
+                            {item.status}
+                            {item.late_minutes > 0 ? ` (+${item.late_minutes}m)` : ''}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={7} className="px-6 py-8 text-center text-slate-400">
+                        No attendance records found yet. Use the Punch In button to record today!
                       </td>
                     </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={7} className="px-6 py-8 text-center text-slate-400">
-                      No attendance records found yet. Use the Punch In button to record today!
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
