@@ -378,6 +378,7 @@ router.get('/employee-portal/:id', (req, res) => {
         leaveCount: leaves.filter(l => l.status === 'Approved').length
       },
       attendanceHistory: allAtt.slice(-30).reverse(),
+      allAttendance: allAtt,
       leaves,
       payroll,
       sms

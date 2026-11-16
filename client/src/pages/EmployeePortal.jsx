@@ -32,7 +32,13 @@ import {
   ShieldCheck,
   Building2,
   LocateFixed,
-  ShieldAlert
+  ShieldAlert,
+  BarChart3,
+  ChevronLeft,
+  CalendarDays,
+  Layers,
+  PieChart,
+  Activity
 } from 'lucide-react';
 
 export default function EmployeePortal({ onShowToast }) {
