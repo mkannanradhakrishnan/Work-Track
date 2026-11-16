@@ -1,0 +1,24 @@
+{
+  "name": "worktrack-system",
+  "version": "1.0.0",
+  "description": "WorkTrack – Employee Attendance & Salary Management System",
+  "private": true,
+  "scripts": {
+    "start": "node server/src/index.js",
+    "dev:server": "cd server && npm run dev",
+    "dev:client": "cd client && npm run dev",
+    "build": "cd client && npm run build",
+    "test": "node server/test_system.js"
+  },
+  "keywords": [
+    "worktrack",
+    "attendance",
+    "payroll",
+    "leave-management",
+    "shift-management",
+    "sms-notifications",
+    "overtime"
+  ],
+  "author": "Antigravity",
+  "license": "ISC"
+}

@@ -1,0 +1,81 @@
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import fs from 'fs';
+import { loadDatabase } from './db/database.js';
+
+import dashboardRoutes from './routes/dashboard.js';
+import employeeRoutes from './routes/employees.js';
+import shiftRoutes from './routes/shifts.js';
+import attendanceRoutes from './routes/attendance.js';
+import overtimeRoutes from './routes/overtime.js';
+import leaveRoutes from './routes/leaves.js';
+import payrollRoutes from './routes/payroll.js';
+import reportRoutes from './routes/reports.js';
+import settingsRoutes from './routes/settings.js';
+import smsRoutes from './routes/sms.js';
+import authRoutes from './routes/auth.js';
+import companyRoutes from './routes/companies.js';
+
+dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+// Enable CORS and JSON body parser
+app.use(cors());
+app.use(express.json());
+
+// Initialize Database & Seed
+loadDatabase();
+
+// Mount API Routes
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/employees', employeeRoutes);
+app.use('/api/shifts', shiftRoutes);
+app.use('/api/attendance', attendanceRoutes);
+app.use('/api/overtime', overtimeRoutes);
+app.use('/api/leaves', leaveRoutes);
+app.use('/api/payroll', payrollRoutes);
+app.use('/api/reports', reportRoutes);
+app.use('/api/settings', settingsRoutes);
+app.use('/api/sms', smsRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/companies', companyRoutes);
+
+// Healthcheck
+app.get('/api/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    service: 'WorkTrack Management System API',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Serve frontend static files if built
+const clientDistPath = path.resolve(__dirname, '../../client/dist');
+if (fs.existsSync(clientDistPath)) {
+  app.use(express.static(clientDistPath));
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(clientDistPath, 'index.html'));
+  });
+}
+
+// Error handling middleware
+app.use((err, req, res, next) => {
+  console.error('[API Error]', err);
+  res.status(500).json({ success: false, error: err.message || 'Internal Server Error' });
+});
+
+app.listen(PORT, () => {
+  console.log(`=======================================================`);
+  console.log(` WorkTrack – Attendance & Payroll System is LIVE`);
+  console.log(` Web Application: http://localhost:${PORT}`);
+  console.log(` REST API Base:   http://localhost:${PORT}/api`);
+  console.log(`=======================================================`);
+});

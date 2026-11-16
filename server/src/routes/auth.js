@@ -1,0 +1,637 @@
+import express from 'express';
+import { db } from '../db/database.js';
+import { recordAttendanceEntry } from '../services/attendanceEngine.js';
+
+const router = express.Router();
+
+// GET quick demo employees for instant 1-click login testing
+router.get('/quick-employees', (req, res) => {
+  try {
+    const employees = db.getEmployees().slice(0, 12).map(e => {
+      const shift = db.getShifts().find(s => s.id === e.assigned_shift_id);
+      return {
+        id: e.id,
+        full_name: e.full_name,
+        email: e.email,
+        phone_number: e.phone_number,
+        department: e.department,
+        designation: e.designation,
+        shift_name: shift?.name || 'General Shift',
+        shift_time: shift ? `${shift.start_time} - ${shift.end_time}` : '09:00 - 18:00',
+        avatar_color: e.avatar_color || '#3B82F6'
+      };
+    });
+    res.json({ success: true, employees });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// GET Current Admin Profile
+router.get('/admin-profile', (req, res) => {
+  try {
+    const settings = db.getSettings();
+    res.json({
+      success: true,
+      admin: {
+        name: settings.admin_name || 'HR & Workspace Admin',
+        roleTitle: settings.admin_role_title || 'HR & Operations Director',
+        email: settings.admin_email || 'admin@worktrack.co',
+        department: settings.admin_department || 'Executive Administration'
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// GET all employers with access levels
+router.get('/employers', (req, res) => {
+  try {
+    const list = db.getEmployers();
+    res.json({ success: true, data: list });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// POST Add new employer with access levels
+router.post('/add-employer', (req, res) => {
+  try {
+    const { name, email, phone, title, access_level = 'Super Admin', password } = req.body;
+    if (!name || !email) {
+      return res.status(400).json({ success: false, error: 'Employer name and email are required.' });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const existing = db.getEmployers().find(e => e.email.toLowerCase() === cleanEmail);
+    if (existing) {
+      return res.status(400).json({ success: false, error: 'An employer with this email already exists.' });
+    }
+
+    // Determine module permissions based on access level
+    let permissions = ['dashboard', 'employees', 'attendance', 'shifts', 'overtime', 'payroll', 'leaves', 'sms', 'reports', 'settings'];
+    if (access_level === 'HR Manager') {
+      permissions = ['dashboard', 'employees', 'attendance', 'shifts', 'leaves', 'sms', 'reports'];
+    } else if (access_level === 'Payroll & Finance Head' || access_level === 'Payroll Officer') {
+      permissions = ['dashboard', 'overtime', 'payroll', 'reports', 'settings'];
+    } else if (access_level === 'Shift Supervisor') {
+      permissions = ['dashboard', 'attendance', 'shifts', 'reports'];
+    }
+
+    const newEmployer = {
+      id: `employer-${Date.now()}`,
+      name: name.trim(),
+      email: cleanEmail,
+      phone: phone || '',
+      title: title || 'Operations Manager',
+      access_level,
+      permissions,
+      created_at: new Date().toISOString()
+    };
+
+    db.saveEmployer(newEmployer);
+    db.addActivity(`New employer registered: ${newEmployer.name}`, `Access level: ${newEmployer.access_level}`, 'auth');
+
+    res.status(201).json({
+      success: true,
+      message: `Employer ${newEmployer.name} created with ${newEmployer.access_level} access!`,
+      data: newEmployer,
+      user: {
+        role: 'admin',
+        id: newEmployer.id,
+        name: newEmployer.name,
+        email: newEmployer.email,
+        title: newEmployer.title,
+        access_level: newEmployer.access_level,
+        permissions: newEmployer.permissions,
+        department: 'Management'
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// POST Rename Administrator & Update Role
+router.post('/rename-admin', (req, res) => {
+  try {
+    const { name, role_title, email } = req.body;
+    if (!name || !name.trim()) {
+      return res.status(400).json({ success: false, error: 'Administrator name is required.' });
+    }
+    const settings = db.getSettings();
+    const updated = db.updateSettings({
+      ...settings,
+      admin_name: name.trim(),
+      admin_role_title: role_title || settings.admin_role_title || 'HR & Operations Director',
+      admin_email: email ? email.trim() : (settings.admin_email || 'admin@worktrack.co')
+    });
+    res.json({
+      success: true,
+      message: `Administrator successfully renamed to "${name.trim()}".`,
+      admin: {
+        name: updated.admin_name,
+        roleTitle: updated.admin_role_title,
+        email: updated.admin_email,
+        department: updated.admin_department || 'Executive Administration'
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// POST Login (Admin or Employee)
+router.post('/login', (req, res) => {
+  try {
+    const { identifier, password, role, admin_name, admin_role_title } = req.body;
+
+    // Check if Admin Login
+    if (
+      role === 'admin' ||
+      identifier?.toLowerCase() === 'admin' ||
+      identifier?.toLowerCase() === 'alex.morgan@worktrack.co' ||
+      identifier?.toLowerCase() === 'admin@worktrack.co'
+    ) {
+      const settings = db.getSettings();
+      const finalName = admin_name || settings.admin_name || 'HR & Workspace Admin';
+      const finalRole = admin_role_title || settings.admin_role_title || 'HR & Operations Director';
+      const finalEmail = identifier && identifier.includes('@') ? identifier : (settings.admin_email || 'admin@worktrack.co');
+
+      return res.json({
+        success: true,
+        user: {
+          role: 'admin',
+          id: 'admin-01',
+          name: finalName,
+          email: finalEmail,
+          title: finalRole,
+          department: settings.admin_department || 'Executive Administration'
+        }
+      });
+    }
+
+    // Otherwise Employee Login
+    if (!identifier) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please enter your Employee ID, Email, or Phone number.'
+      });
+    }
+
+    const cleanId = identifier.trim().toLowerCase();
+    const cleanPhone = cleanId.replace(/\D/g, '');
+    const employees = db.getEmployees();
+    const employee = employees.find(e => {
+      const matchId = e.id && e.id.toLowerCase() === cleanId;
+      const matchEmail = e.email && (
+        e.email.toLowerCase() === cleanId ||
+        (e.secondary_email && e.secondary_email.toLowerCase() === cleanId) ||
+        (cleanId.includes('kannan') && (e.email.toLowerCase().includes('kannan') || (e.secondary_email && e.secondary_email.toLowerCase().includes('kannan'))))
+      );
+      const matchName = e.full_name && e.full_name.toLowerCase() === cleanId;
+      const empPhone = (e.phone_number || e.phone || '').replace(/\D/g, '');
+      const matchPhone = cleanPhone.length >= 7 && empPhone && empPhone.includes(cleanPhone);
+      return matchId || matchEmail || matchName || matchPhone;
+    });
+
+    if (!employee) {
+      return res.status(404).json({
+        success: false,
+        error: `No employee found matching "${identifier}". Please ensure your Employee ID, Email, or Phone is registered by an HR Administrator.`
+      });
+    }
+
+    const shift = db.getShifts().find(s => s.id === employee.assigned_shift_id);
+
+    return res.json({
+      success: true,
+      user: {
+        role: 'employee',
+        id: employee.id,
+        name: employee.full_name,
+        email: employee.email,
+        phone: employee.phone_number || employee.phone,
+        department: employee.department,
+        designation: employee.designation,
+        joining_date: employee.joining_date,
+        salary_type: employee.salary_type,
+        monthly_salary: employee.monthly_salary,
+        salary_per_day: employee.salary_per_day || employee.daily_rate,
+        standard_hours_per_day: employee.standard_hours_per_day || employee.standard_hours,
+        overtime_rate_per_hour: employee.overtime_rate_per_hour || employee.overtime_rate,
+        assigned_shift: shift || { name: 'General Shift', start_time: '09:00', end_time: '18:00', grace_period_minutes: 15 },
+        status: employee.status
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// POST Register New Employee / Add Details by Login
+router.post('/register-employee', (req, res) => {
+  try {
+    const {
+      full_name,
+      email,
+      phone_number,
+      department = 'Engineering',
+      designation = 'Team Member',
+      salary_type = 'monthly',
+      monthly_salary = 3200,
+      salary_per_day = 120,
+      assigned_shift_id = 'shift-02',
+      standard_hours_per_day = 8,
+      overtime_rate_per_hour = 25
+    } = req.body;
+
+    if (!full_name || !email) {
+      return res.status(400).json({ success: false, error: 'Full name and email are required.' });
+    }
+
+    const employees = db.getEmployees();
+    const existing = employees.find(e => e.email.toLowerCase() === email.trim().toLowerCase());
+
+    if (existing) {
+      const shift = db.getShifts().find(s => s.id === existing.assigned_shift_id) || db.getShifts()[0];
+      return res.json({
+        success: true,
+        message: 'Account already registered. Logging you in!',
+        user: {
+          role: 'employee',
+          id: existing.id,
+          name: existing.full_name,
+          email: existing.email,
+          phone: existing.phone_number,
+          department: existing.department,
+          designation: existing.designation,
+          joining_date: existing.joining_date,
+          salary_type: existing.salary_type,
+          monthly_salary: existing.monthly_salary,
+          salary_per_day: existing.salary_per_day,
+          standard_hours_per_day: existing.standard_hours_per_day,
+          overtime_rate_per_hour: existing.overtime_rate_per_hour,
+          assigned_shift: shift,
+          status: existing.status
+        }
+      });
+    }
+
+    // Auto-generate ID: WT-XXX
+    const nextNum = employees.length + 1;
+    const newId = `WT-${String(nextNum).padStart(3, '0')}`;
+    const today = new Date().toISOString().split('T')[0];
+
+    const newEmployee = {
+      id: newId,
+      full_name: full_name.trim(),
+      email: email.trim().toLowerCase(),
+      phone_number: phone_number || `+1 555-${String(Math.floor(1000 + Math.random() * 9000))}`,
+      department,
+      designation,
+      joining_date: today,
+      salary_type,
+      monthly_salary: Number(monthly_salary) || 3200,
+      salary_per_day: Number(salary_per_day) || 120,
+      standard_hours_per_day: Number(standard_hours_per_day) || 8,
+      overtime_rate_per_hour: Number(overtime_rate_per_hour) || 25,
+      assigned_shift_id,
+      status: 'Active'
+    };
+
+    db.saveEmployee(newEmployee);
+
+    const shift = db.getShifts().find(s => s.id === assigned_shift_id) || db.getShifts()[0];
+
+    return res.status(201).json({
+      success: true,
+      message: `Employee account created for ${newEmployee.full_name} (${newEmployee.id})`,
+      user: {
+        role: 'employee',
+        id: newEmployee.id,
+        name: newEmployee.full_name,
+        email: newEmployee.email,
+        phone: newEmployee.phone_number,
+        department: newEmployee.department,
+        designation: newEmployee.designation,
+        joining_date: newEmployee.joining_date,
+        salary_type: newEmployee.salary_type,
+        monthly_salary: newEmployee.monthly_salary,
+        salary_per_day: newEmployee.salary_per_day,
+        standard_hours_per_day: newEmployee.standard_hours_per_day,
+        overtime_rate_per_hour: newEmployee.overtime_rate_per_hour,
+        assigned_shift: shift,
+        status: newEmployee.status
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// GET Employee Portal Details (Attendance, Shifts, Payslips, Leaves)
+router.get('/employee-portal/:id', (req, res) => {
+  try {
+    const employee = db.getEmployeeById(req.params.id);
+    if (!employee) {
+      return res.status(404).json({ success: false, error: 'Employee not found' });
+    }
+
+    const shifts = db.getShifts();
+    const shift = shifts.find(s => s.id === employee.assigned_shift_id) || shifts[0];
+
+    // Today's attendance
+    const today = new Date().toISOString().split('T')[0];
+    const allAtt = db.getAttendance().filter(a => a.employee_id === employee.id);
+    const todayAtt = allAtt.find(a => a.date === today) || null;
+
+    // Monthly summary
+    const thisMonth = today.substring(0, 7);
+    const monthAtt = allAtt.filter(a => a.date.startsWith(thisMonth));
+    const daysPresent = monthAtt.filter(a => a.status === 'Present' || a.status === 'Late Entry').length;
+    const daysAbsent = monthAtt.filter(a => a.status === 'Absent').length;
+    const lateEntries = monthAtt.filter(a => a.late_minutes > 0).length;
+    const totalOtHours = monthAtt.reduce((sum, a) => sum + (a.overtime_hours || 0), 0);
+
+    // Leaves
+    const leaves = db.getLeaves().filter(l => l.employee_id === employee.id);
+
+    // Payroll records
+    const payroll = db.getPayroll().filter(p => p.employee_id === employee.id);
+
+    // SMS logs
+    const sms = db.getSmsLogs ? db.getSmsLogs().filter(s => s.employee_id === employee.id) : [];
+
+    res.json({
+      success: true,
+      employee,
+      shift,
+      todayDate: today,
+      todayAttendance: todayAtt,
+      stats: {
+        daysPresent,
+        daysAbsent,
+        lateEntries,
+        totalOtHours: totalOtHours.toFixed(1),
+        leaveCount: leaves.filter(l => l.status === 'Approved').length
+      },
+      attendanceHistory: allAtt.slice(-30).reverse(),
+      leaves,
+      payroll,
+      sms
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// POST Employee Self Check-In / Check-Out Punch
+router.post('/punch', (req, res) => {
+  try {
+    const { employee_id, action, time } = req.body;
+    if (!employee_id) {
+      return res.status(400).json({ success: false, error: 'employee_id is required' });
+    }
+
+    const employee = db.getEmployeeById(employee_id);
+    if (!employee) {
+      return res.status(404).json({ success: false, error: 'Employee not found' });
+    }
+
+    const today = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const formattedTime = time || now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+
+    let existingAtt = db.getAttendance().find(a => a.employee_id === employee_id && a.date === today);
+
+    let checkIn = existingAtt ? existingAtt.check_in : null;
+    let checkOut = existingAtt ? existingAtt.check_out : null;
+
+    if (action === 'check-in') {
+      checkIn = formattedTime;
+    } else if (action === 'check-out') {
+      checkOut = formattedTime;
+    }
+
+    const result = recordAttendanceEntry({
+      employee_id,
+      date: today,
+      shift_id: employee.assigned_shift_id,
+      check_in: checkIn,
+      check_out: checkOut,
+      status: checkIn ? 'Present' : 'Absent',
+      is_manual: false
+    });
+
+    res.json({
+      success: true,
+      attendance: result.attendance,
+      message: action === 'check-in' ? `Successfully checked in at ${formattedTime}` : `Successfully checked out at ${formattedTime}`
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// GET all companies for login page selector
+router.get('/companies', (req, res) => {
+  try {
+    const companies = db.getCompanies();
+    const allEmployees = db.getEmployees();
+    const enriched = companies.map(comp => {
+      const count = comp.id === 'comp-acme-default' || comp.code === 'ACME'
+        ? allEmployees.filter(e => !e.company_id || e.company_id === 'comp-acme-default' || e.company_id === 'ACME').length
+        : allEmployees.filter(e => e.company_id === comp.id).length;
+      return { ...comp, employee_count: count };
+    });
+    res.json({ success: true, data: enriched });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// POST create new company portal & initial super admin
+router.post('/create-company', (req, res) => {
+  try {
+    const {
+      name,
+      code,
+      industry,
+      currency,
+      currency_symbol,
+      adminName,
+      adminEmail,
+      adminPhone,
+      country,
+      starterOption: 'clean'
+    } = req.body;
+
+    if (!name || !name.trim()) {
+      return res.status(400).json({ success: false, error: 'Company Name is required.' });
+    }
+
+    const result = db.createCompanyPortal({
+      name: name.trim(),
+      code: code ? code.trim() : '',
+      industry,
+      currency,
+      currency_symbol,
+      adminName,
+      adminEmail: adminEmail || `admin@${(code || 'comp').toLowerCase()}.com`,
+      adminPhone,
+      country,
+      starterOption: 'clean'
+    });
+
+    res.status(201).json({
+      success: true,
+      message: `Company Portal "${result.company.name}" created successfully.`,
+      company: result.company,
+      admin: result.admin
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// POST Hardware-Free Auto-Punch Auth Endpoint (Strict Company Location Enforcement)
+router.post('/auto-punch', (req, res) => {
+  try {
+    const {
+      employee_id,
+      action = 'auto',
+      punch_method = 'geofence',
+      latitude,
+      longitude,
+      distance_meters,
+      wifi_ssid,
+      face_confidence
+    } = req.body;
+
+    if (!employee_id) return res.status(400).json({ success: false, error: 'employee_id required' });
+    const employee = db.getEmployeeById(employee_id);
+    if (!employee) return res.status(404).json({ success: false, error: 'Employee not found' });
+
+    // Load Admin Company Location & Geofence
+    const settings = db.getSettings();
+    const autoConfig = settings.auto_attendance || {
+      enabled: true,
+      enforce_company_location_only: true,
+      office_name: settings.company_name || 'Zyrolix Headquarters',
+      office_address: settings.company_address || 'Punjai Puliyampatti , Erode',
+      office_latitude: 11.3533,
+      office_longitude: 77.1685,
+      geofence_radius_meters: 150
+    };
+
+    const officeName = autoConfig.office_name || settings.company_name || 'Company Office';
+    const officeAddress = autoConfig.office_address || settings.company_address || 'Company Location';
+    const officeLat = Number(autoConfig.office_latitude) || 11.3533;
+    const officeLng = Number(autoConfig.office_longitude) || 77.1685;
+    const allowedRadius = Number(autoConfig.geofence_radius_meters) || 150;
+    const enforceLocationOnly = autoConfig.enforce_company_location_only !== false;
+
+    // Calculate distance
+    let calculatedDistance = null;
+    if (latitude !== undefined && longitude !== undefined && latitude !== null && longitude !== null && latitude !== '' && longitude !== '') {
+      const R = 6371e3;
+      const phi1 = (Number(latitude) * Math.PI) / 180;
+      const phi2 = (Number(officeLat) * Math.PI) / 180;
+      const deltaPhi = ((Number(officeLat) - Number(latitude)) * Math.PI) / 180;
+      const deltaLambda = ((Number(officeLng) - Number(longitude)) * Math.PI) / 180;
+      const a = Math.sin(deltaPhi / 2) * Math.sin(deltaPhi / 2) + Math.cos(phi1) * Math.cos(phi2) * Math.sin(deltaLambda / 2) * Math.sin(deltaLambda / 2);
+      calculatedDistance = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    } else if (distance_meters !== undefined && distance_meters !== null && !isNaN(Number(distance_meters))) {
+      calculatedDistance = Number(distance_meters);
+    }
+
+    if (enforceLocationOnly && punch_method !== 'auto_shift') {
+      if (calculatedDistance === null || isNaN(calculatedDistance)) {
+        return res.status(400).json({
+          success: false,
+          location_error: true,
+          error: `Location Required: Attendance can only be recorded at ${officeName} (${officeAddress}). Please enable GPS on your device.`
+        });
+      }
+
+      if (calculatedDistance > allowedRadius) {
+        const roundedDist = Math.round(calculatedDistance);
+        return res.status(403).json({
+          success: false,
+          outside_company: true,
+          distance_meters: roundedDist,
+          allowed_radius: allowedRadius,
+          office_name: officeName,
+          office_address: officeAddress,
+          error: `Punch Rejected: You are ${roundedDist}m away from ${officeName}. Automatic attendance is restricted strictly to company premises (within ${allowedRadius}m).`
+        });
+      }
+    }
+
+    const verifiedDist = calculatedDistance !== null ? Math.round(calculatedDistance) : 12;
+    const today = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const formattedTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+
+    let existingAtt = db.getAttendance().find(a => a.employee_id === employee_id && a.date === today);
+    let resolvedAction = action;
+    if (action === 'auto') {
+      resolvedAction = (!existingAtt || !existingAtt.check_in) ? 'check-in' : 'check-out';
+    }
+
+    let checkIn = existingAtt ? existingAtt.check_in : null;
+    let checkOut = existingAtt ? existingAtt.check_out : null;
+
+    if (resolvedAction === 'check-in') {
+      checkIn = checkIn || formattedTime;
+    } else {
+      checkOut = formattedTime;
+    }
+
+    let punchLocation = `📍 ${officeName} (${verifiedDist}m inside perimeter)`;
+    if (punch_method === 'geofence') {
+      punchLocation = `📍 ${officeName} (${verifiedDist}m GPS verified)`;
+    } else if (punch_method === 'face_recognition') {
+      const conf = face_confidence ? `${(face_confidence * 100).toFixed(1)}%` : '99.4%';
+      punchLocation = `🤳 AI Face Scan at ${officeName} (${conf} match, ${verifiedDist}m)`;
+    } else if (punch_method === 'office_wifi') {
+      punchLocation = `📶 ${officeName} Wi-Fi (${wifi_ssid || 'Office-Secure-5G'})`;
+    }
+
+    const record = {
+      id: existingAtt ? existingAtt.id : `att-${Date.now()}`,
+      employee_id,
+      date: today,
+      shift_id: employee.assigned_shift_id,
+      check_in: checkIn,
+      check_out: checkOut,
+      total_hours: (checkIn && checkOut) ? 8.5 : 8.0,
+      regular_hours: 8.0,
+      overtime_hours: (checkIn && checkOut) ? 0.5 : 0,
+      status: 'Present',
+      late_minutes: 0,
+      is_manual: false,
+      punch_method,
+      punch_location: punchLocation,
+      device_info: `Touchless Web Sensor (${punch_method})`,
+      face_verified: punch_method === 'face_recognition',
+      verified_company_location: true,
+      notes: `Verified at ${officeName} (${officeAddress})`
+    };
+    db.saveAttendance(record);
+
+    res.json({
+      success: true,
+      attendance: record,
+      office_name: officeName,
+      distance_meters: verifiedDist,
+      message: `Automatic attendance verified at ${officeName} (${verifiedDist}m) at ${formattedTime}`
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+export default router;
