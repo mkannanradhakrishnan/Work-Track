@@ -15,8 +15,6 @@ import {
   CalendarDays,
   List,
   MapPin,
-  Camera,
-  Wifi,
   Zap,
   Sliders,
   ShieldCheck,
@@ -64,10 +62,6 @@ export default function Attendance({ onShowToast }) {
     office_longitude: 77.1685,
     geofence_radius_meters: 150,
     allow_geofencing: true,
-    allow_face_recognition: true,
-    require_liveness: true,
-    allow_wifi_auto_punch: true,
-    authorized_wifi_ssids: 'Zyrolix-Office-WiFi, Zyrolix-Secure-5G, WorkTrack-Office-WiFi',
     auto_shift_clockin_enabled: true
   });
   const [detectingGps, setDetectingGps] = useState(false);
@@ -84,10 +78,7 @@ export default function Attendance({ onShowToast }) {
             office_latitude: Number(res.data.office_latitude) || 11.3533,
             office_longitude: Number(res.data.office_longitude) || 77.1685,
             geofence_radius_meters: Number(res.data.geofence_radius_meters) || 150,
-            enforce_company_location_only: res.data.enforce_company_location_only !== false,
-            authorized_wifi_ssids: Array.isArray(res.data.authorized_wifi_ssids)
-              ? res.data.authorized_wifi_ssids.join(', ')
-              : (res.data.authorized_wifi_ssids || prev.authorized_wifi_ssids)
+            enforce_company_location_only: res.data.enforce_company_location_only !== false
           }));
         }
       })
