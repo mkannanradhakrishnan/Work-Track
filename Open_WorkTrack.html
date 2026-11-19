@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WorkTrack - Launch Application</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #070B14;
+      color: #F1F5F9;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: #0E1626;
+      border: 1px solid #1E293B;
+      border-radius: 20px;
+      padding: 36px 32px;
+      max-width: 480px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+    }
+    .logo {
+      width: 60px;
+      height: 60px;
+      background: linear-gradient(135deg, #2563EB, #7C3AED);
+      border-radius: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.4);
+    }
+    h1 {
+      font-size: 22px;
+      font-weight: 800;
+      color: #FFFFFF;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+    p {
+      color: #94A3B8;
+      font-size: 13px;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #131E33;
+      color: #38BDF8;
+      border: 1px solid #1E2D4A;
+      margin-bottom: 24px;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #38BDF8;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 13px 20px;
+      background: linear-gradient(135deg, #2563EB, #1D4ED8);
+      color: white;
+      text-decoration: none;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      transition: all 0.2s;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+      margin-bottom: 12px;
+    }
+    .btn:hover {
+      background: linear-gradient(135deg, #3B82F6, #2563EB);
+      transform: translateY(-1px);
+    }
+    .btn-secondary {
+      background: #131C2E;
+      color: #E2E8F0;
+      border: 1px solid #223147;
+      box-shadow: none;
+    }
+    .btn-secondary:hover {
+      background: #1A263D;
+      border-color: #3B82F6;
+    }
+    .helper {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid #1E293B;
+      font-size: 11px;
+      color: #64748B;
+      text-align: left;
+    }
+    .helper code {
+      background: #070B14;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #4ADE80;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">⏱️</div>
+    <h1>WorkTrack Management System</h1>
+    <p>Opening application console and workforce analytics dashboard...</p>
+
+    <div class="status-badge" id="statusBox">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Connecting to local server...</span>
+    </div>
+
+    <a href="http://localhost:5000" class="btn" id="openBtn">🚀 Open WorkTrack (http://localhost:5000)</a>
+    <a href="http://localhost:5000/?direct=true" class="btn btn-secondary">⚡ Direct Access (Bypass Login as Admin)</a>
+
+    <div class="helper">
+      <strong>If server is not running:</strong><br>
+      Double-click <code>Start_WorkTrack.bat</code> in this folder, or run <code>npm start</code> in terminal.
+    </div>
+  </div>
+
+  <script>
+    // Ping local server and auto-redirect if running
+    function checkServer() {
+      fetch('http://localhost:5000/api/health')
+        .then(r => r.json())
+        .then(data => {
+          if (data && data.status === 'ok') {
+            document.getElementById('statusText').innerText = 'Server Active! Redirecting...';
+            document.getElementById('statusDot').style.background = '#4ADE80';
+            setTimeout(() => {
+              window.location.href = 'http://localhost:5000';
+            }, 600);
+          }
+        })
+        .catch(() => {
+          document.getElementById('statusText').innerText = 'Click "Open WorkTrack" or run Start_WorkTrack.bat';
+          document.getElementById('statusDot').style.background = '#F59E0B';
+        });
+    }
+    checkServer();
+    setInterval(checkServer, 2000);
+  </script>
+</body>
+</html>

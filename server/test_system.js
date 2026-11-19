@@ -140,6 +140,73 @@ if (!shiftReminder2.duplicate) {
 }
 console.log('✓ Test 8 Passed: Shift punch reminder and duplicate suppression engine verified.');
 
+// 9. Test Forgot Password OTP & Authentication Flow
+import authRouter from './src/routes/auth.js';
+
+const executeRoute = async (method, path, body) => {
+  const req = { method, url: path, body };
+  const res = {
+    statusCode: 200,
+    status(c) { this.statusCode = c; return this; },
+    json(d) { this.data = d; return this; }
+  };
+  // Route matching through express router
+  return new Promise((resolve) => {
+    authRouter.handle(req, res, () => {
+      resolve(res);
+    });
+    // If json was called synchronously
+    if (res.data !== undefined) resolve(res);
+  });
+};
+
+// 9A: Request OTP via email
+const otpRes = await executeRoute('POST', '/forgot-password/request-otp', { identifier: testEmpId, method: 'email' });
+if (!otpRes.data?.success || !otpRes.data?.otp_preview) {
+  throw new Error(`Forgot password OTP request failed: ${JSON.stringify(otpRes.data)}`);
+}
+const generatedOtp = otpRes.data.otp_preview;
+console.log(`[Forgot Password] OTP requested for ${testEmpId}: code=${generatedOtp}, channel=${otpRes.data.method}`);
+
+// 9B: Verify OTP
+const verifyRes = await executeRoute('POST', '/forgot-password/verify-otp', { user_id: testEmpId, otp: generatedOtp });
+if (!verifyRes.data?.success || !verifyRes.data?.reset_token) {
+  throw new Error(`OTP verification failed: ${JSON.stringify(verifyRes.data)}`);
+}
+const resetToken = verifyRes.data.reset_token;
+console.log(`[Forgot Password] OTP verified successfully. Reset token=${resetToken}`);
+
+// 9C: Reset Password
+const resetRes = await executeRoute('POST', '/forgot-password/reset-password', {
+  user_id: testEmpId,
+  reset_token: resetToken,
+  new_password: 'SecurePass987!'
+});
+if (!resetRes.data?.success) {
+  throw new Error(`Password reset failed: ${JSON.stringify(resetRes.data)}`);
+}
+console.log(`[Forgot Password] Password updated successfully for ${testEmpId}`);
+
+// 9D: Verify Login with New Password
+const loginSuccessRes = await executeRoute('POST', '/login', {
+  identifier: testEmpId,
+  password: 'SecurePass987!'
+});
+if (!loginSuccessRes.data?.success) {
+  throw new Error(`Login with new password failed: ${JSON.stringify(loginSuccessRes.data)}`);
+}
+
+// 9E: Verify Login with Wrong Password is Rejected
+const loginFailRes = await executeRoute('POST', '/login', {
+  identifier: testEmpId,
+  password: 'IncorrectPassword'
+});
+if (loginFailRes.data?.success) {
+  throw new Error('Expected wrong password to be rejected');
+}
+console.log(`[Forgot Password] Login with wrong password correctly rejected: status=${loginFailRes.statusCode}`);
+console.log('✓ Test 9 Passed: Forgot password OTP flow, password reset, and credential enforcement verified.');
+
 console.log('=======================================================');
-console.log('ALL WORKTRACK SYSTEM INTEGRATION TESTS PASSED (8/8)!');
+console.log('ALL WORKTRACK SYSTEM INTEGRATION TESTS PASSED (9/9)!');
 console.log('=======================================================');

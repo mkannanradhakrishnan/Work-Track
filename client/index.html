@@ -11,26 +11,29 @@
   </head>
   <body class="bg-[#0B0F17] text-slate-100 antialiased selection:bg-blue-600 selection:text-white min-h-screen">
     <div id="root">
-      <div style="font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; background: #0B0F17; color: #F1F5F9; padding: 24px; text-align: center;">
-        <div style="background: #131C2E; border: 1px solid #1E293B; border-radius: 14px; padding: 32px; max-width: 520px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);">
-          <div style="width: 56px; height: 56px; border-radius: 12px; background: linear-gradient(135deg, #2563EB, #7C3AED); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; font-size: 26px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);">
-            ⏱️
-          </div>
-          <h2 style="font-size: 20px; font-weight: 700; margin-bottom: 8px; color: #FFFFFF;">WorkTrack Management System</h2>
-          <p style="color: #94A3B8; font-size: 14px; line-height: 1.5; margin-bottom: 20px;">
-            WorkTrack is a full-stack web application powered by React and Node.js Express. Modern web browsers block JavaScript modules when opening files directly via <code style="background: #0B0F17; padding: 2px 6px; border-radius: 4px; color: #F59E0B;">file:///</code>.
-          </p>
-          <div style="background: #0B0F17; border-radius: 10px; padding: 16px; text-align: left; font-family: monospace; font-size: 13px; color: #38BDF8; margin-bottom: 20px; border: 1px solid #1E293B;">
-            <p style="color: #64748B; margin: 0 0 8px 0; font-family: sans-serif; font-size: 12px; font-weight: 600;">EASIEST WAY TO LAUNCH:</p>
-            <p style="margin: 0 0 10px 0; color: #F1F5F9;">👉 Double-click <b style="color: #38BDF8;">Start_WorkTrack.bat</b> in the project folder</p>
-            <p style="color: #64748B; margin: 10px 0 6px 0; font-family: sans-serif; font-size: 12px; font-weight: 600;">OR VIA TERMINAL:</p>
-            <p style="margin: 0 0 4px 0; color: #F1F5F9;">1. Run: <b style="color: #4ADE80;">npm start</b></p>
-            <p style="margin: 0; color: #F1F5F9;">2. Open: <a href="http://localhost:5000" style="color: #60A5FA; text-decoration: underline;">http://localhost:5000</a></p>
-          </div>
-          <p style="color: #64748B; font-size: 12px; margin: 0;">Once started, this page will automatically load the Admin Dashboard.</p>
+      <div style="font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; background: #070B14; color: #F1F5F9; padding: 24px; text-align: center;">
+        <div style="width: 56px; height: 56px; border-radius: 14px; background: linear-gradient(135deg, #2563EB, #7C3AED); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; font-size: 26px; box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);">
+          ⏱️
+        </div>
+        <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 6px; color: #FFFFFF; letter-spacing: -0.02em;">WorkTrack Management System</h2>
+        <p style="color: #64748B; font-size: 13px; margin: 0 0 16px 0;">Loading application & workforce dashboard...</p>
+        <div style="width: 140px; height: 3px; background: #1E293B; border-radius: 9999px; overflow: hidden; position: relative;">
+          <div style="width: 60%; height: 100%; background: linear-gradient(90deg, #3B82F6, #8B5CF6); border-radius: 9999px;"></div>
         </div>
       </div>
     </div>
+    <script>
+      if (window.location.protocol === 'file:') {
+        fetch('http://localhost:5000/api/health')
+          .then(r => r.json())
+          .then(data => {
+            if (data && data.status === 'ok') {
+              window.location.href = 'http://localhost:5000';
+            }
+          })
+          .catch(() => {});
+      }
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

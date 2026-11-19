@@ -165,7 +165,8 @@
       "standard_hours": 8,
       "overtime_rate": 26.43,
       "assigned_shift_id": "shift-2",
-      "status": "Active"
+      "status": "Active",
+      "password": "SecurePass987!"
     },
     {
       "id": "WT-038",
@@ -1978,7 +1979,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-2233",
-      "created_at": "2026-11-19T11:24:52.762Z"
+      "created_at": "2026-11-19T12:11:34.135Z"
     },
     {
       "id": "pay-WT-128-2026-10",
@@ -1999,7 +2000,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-128",
-      "created_at": "2026-11-19T11:24:52.757Z"
+      "created_at": "2026-11-19T12:11:34.132Z"
     },
     {
       "id": "pay-WT-127-2026-10",
@@ -2020,7 +2021,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-127",
-      "created_at": "2026-11-19T11:24:52.753Z"
+      "created_at": "2026-11-19T12:11:34.130Z"
     },
     {
       "id": "pay-WT-126-2026-10",
@@ -2041,7 +2042,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-126",
-      "created_at": "2026-11-19T11:24:52.747Z"
+      "created_at": "2026-11-19T12:11:34.127Z"
     },
     {
       "id": "pay-WT-125-2026-10",
@@ -2062,7 +2063,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-125",
-      "created_at": "2026-11-19T11:24:52.742Z"
+      "created_at": "2026-11-19T12:11:34.126Z"
     },
     {
       "id": "pay-WT-124-2026-10",
@@ -2083,7 +2084,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-124",
-      "created_at": "2026-11-19T11:24:52.738Z"
+      "created_at": "2026-11-19T12:11:34.124Z"
     },
     {
       "id": "pay-WT-123-2026-10",
@@ -2104,7 +2105,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-123",
-      "created_at": "2026-11-19T11:24:52.733Z"
+      "created_at": "2026-11-19T12:11:34.121Z"
     },
     {
       "id": "pay-WT-122-2026-10",
@@ -2125,7 +2126,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-122",
-      "created_at": "2026-11-19T11:24:52.728Z"
+      "created_at": "2026-11-19T12:11:34.119Z"
     },
     {
       "id": "pay-WT-121-2026-10",
@@ -2146,7 +2147,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-121",
-      "created_at": "2026-11-19T11:24:52.724Z"
+      "created_at": "2026-11-19T12:11:34.117Z"
     },
     {
       "id": "pay-WT-120-2026-10",
@@ -2167,7 +2168,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-120",
-      "created_at": "2026-11-19T11:24:52.719Z"
+      "created_at": "2026-11-19T12:11:34.115Z"
     },
     {
       "id": "pay-WT-119-2026-10",
@@ -2188,7 +2189,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-119",
-      "created_at": "2026-11-19T11:24:52.712Z"
+      "created_at": "2026-11-19T12:11:34.113Z"
     },
     {
       "id": "pay-WT-118-2026-10",
@@ -2209,7 +2210,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-118",
-      "created_at": "2026-11-19T11:24:52.708Z"
+      "created_at": "2026-11-19T12:11:34.111Z"
     },
     {
       "id": "pay-WT-117-2026-10",
@@ -2230,7 +2231,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-117",
-      "created_at": "2026-11-19T11:24:52.704Z"
+      "created_at": "2026-11-19T12:11:34.109Z"
     },
     {
       "id": "pay-WT-116-2026-10",
@@ -2251,7 +2252,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-116",
-      "created_at": "2026-11-19T11:24:52.698Z"
+      "created_at": "2026-11-19T12:11:34.106Z"
     },
     {
       "id": "pay-WT-115-2026-10",
@@ -2272,7 +2273,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-115",
-      "created_at": "2026-11-19T11:24:52.693Z"
+      "created_at": "2026-11-19T12:11:34.103Z"
     },
     {
       "id": "pay-WT-114-2026-10",
@@ -2293,7 +2294,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-114",
-      "created_at": "2026-11-19T11:24:52.689Z"
+      "created_at": "2026-11-19T12:11:34.100Z"
     },
     {
       "id": "pay-WT-113-2026-10",
@@ -2314,7 +2315,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-113",
-      "created_at": "2026-11-19T11:24:52.684Z"
+      "created_at": "2026-11-19T12:11:34.098Z"
     },
     {
       "id": "pay-WT-112-2026-10",
@@ -2335,7 +2336,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-112",
-      "created_at": "2026-11-19T11:24:52.677Z"
+      "created_at": "2026-11-19T12:11:34.096Z"
     },
     {
       "id": "pay-WT-111-2026-10",
@@ -2356,7 +2357,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-111",
-      "created_at": "2026-11-19T11:24:52.672Z"
+      "created_at": "2026-11-19T12:11:34.095Z"
     },
     {
       "id": "pay-WT-110-2026-10",
@@ -2377,7 +2378,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-110",
-      "created_at": "2026-11-19T11:24:52.668Z"
+      "created_at": "2026-11-19T12:11:34.093Z"
     },
     {
       "id": "pay-WT-109-2026-10",
@@ -2398,7 +2399,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-109",
-      "created_at": "2026-11-19T11:24:52.661Z"
+      "created_at": "2026-11-19T12:11:34.091Z"
     },
     {
       "id": "pay-WT-108-2026-10",
@@ -2419,7 +2420,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-108",
-      "created_at": "2026-11-19T11:24:52.655Z"
+      "created_at": "2026-11-19T12:11:34.089Z"
     },
     {
       "id": "pay-WT-107-2026-10",
@@ -2440,7 +2441,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-107",
-      "created_at": "2026-11-19T11:24:52.647Z"
+      "created_at": "2026-11-19T12:11:34.086Z"
     },
     {
       "id": "pay-WT-106-2026-10",
@@ -2461,7 +2462,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-106",
-      "created_at": "2026-11-19T11:24:52.640Z"
+      "created_at": "2026-11-19T12:11:34.084Z"
     },
     {
       "id": "pay-WT-105-2026-10",
@@ -2482,7 +2483,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-105",
-      "created_at": "2026-11-19T11:24:52.636Z"
+      "created_at": "2026-11-19T12:11:34.081Z"
     },
     {
       "id": "pay-WT-104-2026-10",
@@ -2503,7 +2504,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-104",
-      "created_at": "2026-11-19T11:24:52.630Z"
+      "created_at": "2026-11-19T12:11:34.078Z"
     },
     {
       "id": "pay-WT-103-2026-10",
@@ -2524,7 +2525,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-103",
-      "created_at": "2026-11-19T11:24:52.626Z"
+      "created_at": "2026-11-19T12:11:34.075Z"
     },
     {
       "id": "pay-WT-102-2026-10",
@@ -2545,7 +2546,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-102",
-      "created_at": "2026-11-19T11:24:52.622Z"
+      "created_at": "2026-11-19T12:11:34.072Z"
     },
     {
       "id": "pay-WT-101-2026-10",
@@ -2566,7 +2567,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-101",
-      "created_at": "2026-11-19T11:24:52.615Z"
+      "created_at": "2026-11-19T12:11:34.069Z"
     },
     {
       "id": "pay-WT-100-2026-10",
@@ -2587,7 +2588,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-100",
-      "created_at": "2026-11-19T11:24:52.611Z"
+      "created_at": "2026-11-19T12:11:34.065Z"
     },
     {
       "id": "pay-WT-099-2026-10",
@@ -2608,7 +2609,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-099",
-      "created_at": "2026-11-19T11:24:52.606Z"
+      "created_at": "2026-11-19T12:11:34.062Z"
     },
     {
       "id": "pay-WT-098-2026-10",
@@ -2629,7 +2630,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-098",
-      "created_at": "2026-11-19T11:24:52.601Z"
+      "created_at": "2026-11-19T12:11:34.059Z"
     },
     {
       "id": "pay-WT-097-2026-10",
@@ -2650,7 +2651,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-097",
-      "created_at": "2026-11-19T11:24:52.596Z"
+      "created_at": "2026-11-19T12:11:34.056Z"
     },
     {
       "id": "pay-WT-096-2026-10",
@@ -2671,7 +2672,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-096",
-      "created_at": "2026-11-19T11:24:52.592Z"
+      "created_at": "2026-11-19T12:11:34.054Z"
     },
     {
       "id": "pay-WT-095-2026-10",
@@ -2692,7 +2693,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-095",
-      "created_at": "2026-11-19T11:24:52.588Z"
+      "created_at": "2026-11-19T12:11:34.052Z"
     },
     {
       "id": "pay-WT-094-2026-10",
@@ -2713,7 +2714,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-094",
-      "created_at": "2026-11-19T11:24:52.583Z"
+      "created_at": "2026-11-19T12:11:34.049Z"
     },
     {
       "id": "pay-WT-093-2026-10",
@@ -2734,7 +2735,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-093",
-      "created_at": "2026-11-19T11:24:52.578Z"
+      "created_at": "2026-11-19T12:11:34.047Z"
     },
     {
       "id": "pay-WT-092-2026-10",
@@ -2755,7 +2756,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-092",
-      "created_at": "2026-11-19T11:24:52.574Z"
+      "created_at": "2026-11-19T12:11:34.044Z"
     },
     {
       "id": "pay-WT-091-2026-10",
@@ -2776,7 +2777,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-091",
-      "created_at": "2026-11-19T11:24:52.571Z"
+      "created_at": "2026-11-19T12:11:34.042Z"
     },
     {
       "id": "pay-WT-090-2026-10",
@@ -2797,7 +2798,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-090",
-      "created_at": "2026-11-19T11:24:52.567Z"
+      "created_at": "2026-11-19T12:11:34.039Z"
     },
     {
       "id": "pay-WT-089-2026-10",
@@ -2818,7 +2819,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-089",
-      "created_at": "2026-11-19T11:24:52.562Z"
+      "created_at": "2026-11-19T12:11:34.037Z"
     },
     {
       "id": "pay-WT-088-2026-10",
@@ -2839,7 +2840,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-088",
-      "created_at": "2026-11-19T11:24:52.558Z"
+      "created_at": "2026-11-19T12:11:34.034Z"
     },
     {
       "id": "pay-WT-087-2026-10",
@@ -2860,7 +2861,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-087",
-      "created_at": "2026-11-19T11:24:52.555Z"
+      "created_at": "2026-11-19T12:11:34.031Z"
     },
     {
       "id": "pay-WT-086-2026-10",
@@ -2881,7 +2882,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-086",
-      "created_at": "2026-11-19T11:24:52.552Z"
+      "created_at": "2026-11-19T12:11:34.030Z"
     },
     {
       "id": "pay-WT-085-2026-10",
@@ -2902,7 +2903,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-085",
-      "created_at": "2026-11-19T11:24:52.548Z"
+      "created_at": "2026-11-19T12:11:34.027Z"
     },
     {
       "id": "pay-WT-084-2026-10",
@@ -2923,7 +2924,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-084",
-      "created_at": "2026-11-19T11:24:52.544Z"
+      "created_at": "2026-11-19T12:11:34.025Z"
     },
     {
       "id": "pay-WT-083-2026-10",
@@ -2944,7 +2945,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-083",
-      "created_at": "2026-11-19T11:24:52.541Z"
+      "created_at": "2026-11-19T12:11:34.023Z"
     },
     {
       "id": "pay-WT-082-2026-10",
@@ -2965,7 +2966,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-082",
-      "created_at": "2026-11-19T11:24:52.537Z"
+      "created_at": "2026-11-19T12:11:34.021Z"
     },
     {
       "id": "pay-WT-081-2026-10",
@@ -2986,7 +2987,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-081",
-      "created_at": "2026-11-19T11:24:52.533Z"
+      "created_at": "2026-11-19T12:11:34.009Z"
     },
     {
       "id": "pay-WT-080-2026-10",
@@ -3007,7 +3008,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-080",
-      "created_at": "2026-11-19T11:24:52.528Z"
+      "created_at": "2026-11-19T12:11:34.006Z"
     },
     {
       "id": "pay-WT-079-2026-10",
@@ -3028,7 +3029,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-079",
-      "created_at": "2026-11-19T11:24:52.524Z"
+      "created_at": "2026-11-19T12:11:34.001Z"
     },
     {
       "id": "pay-WT-078-2026-10",
@@ -3049,7 +3050,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-078",
-      "created_at": "2026-11-19T11:24:52.520Z"
+      "created_at": "2026-11-19T12:11:33.999Z"
     },
     {
       "id": "pay-WT-077-2026-10",
@@ -3070,7 +3071,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-077",
-      "created_at": "2026-11-19T11:24:52.515Z"
+      "created_at": "2026-11-19T12:11:33.997Z"
     },
     {
       "id": "pay-WT-076-2026-10",
@@ -3091,7 +3092,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-076",
-      "created_at": "2026-11-19T11:24:52.511Z"
+      "created_at": "2026-11-19T12:11:33.996Z"
     },
     {
       "id": "pay-WT-075-2026-10",
@@ -3112,7 +3113,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-075",
-      "created_at": "2026-11-19T11:24:52.508Z"
+      "created_at": "2026-11-19T12:11:33.994Z"
     },
     {
       "id": "pay-WT-074-2026-10",
@@ -3133,7 +3134,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-074",
-      "created_at": "2026-11-19T11:24:52.504Z"
+      "created_at": "2026-11-19T12:11:33.991Z"
     },
     {
       "id": "pay-WT-073-2026-10",
@@ -3154,7 +3155,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-073",
-      "created_at": "2026-11-19T11:24:52.500Z"
+      "created_at": "2026-11-19T12:11:33.990Z"
     },
     {
       "id": "pay-WT-072-2026-10",
@@ -3175,7 +3176,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-072",
-      "created_at": "2026-11-19T11:24:52.495Z"
+      "created_at": "2026-11-19T12:11:33.988Z"
     },
     {
       "id": "pay-WT-071-2026-10",
@@ -3196,7 +3197,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-071",
-      "created_at": "2026-11-19T11:24:52.491Z"
+      "created_at": "2026-11-19T12:11:33.986Z"
     },
     {
       "id": "pay-WT-070-2026-10",
@@ -3217,7 +3218,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-070",
-      "created_at": "2026-11-19T11:24:52.487Z"
+      "created_at": "2026-11-19T12:11:33.984Z"
     },
     {
       "id": "pay-WT-069-2026-10",
@@ -3238,7 +3239,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-069",
-      "created_at": "2026-11-19T11:24:52.483Z"
+      "created_at": "2026-11-19T12:11:33.982Z"
     },
     {
       "id": "pay-WT-068-2026-10",
@@ -3259,7 +3260,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-068",
-      "created_at": "2026-11-19T11:24:52.479Z"
+      "created_at": "2026-11-19T12:11:33.980Z"
     },
     {
       "id": "pay-WT-067-2026-10",
@@ -3280,7 +3281,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-067",
-      "created_at": "2026-11-19T11:24:52.474Z"
+      "created_at": "2026-11-19T12:11:33.978Z"
     },
     {
       "id": "pay-WT-066-2026-10",
@@ -3301,7 +3302,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-066",
-      "created_at": "2026-11-19T11:24:52.472Z"
+      "created_at": "2026-11-19T12:11:33.977Z"
     },
     {
       "id": "pay-WT-065-2026-10",
@@ -3322,7 +3323,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-065",
-      "created_at": "2026-11-19T11:24:52.469Z"
+      "created_at": "2026-11-19T12:11:33.975Z"
     },
     {
       "id": "pay-WT-064-2026-10",
@@ -3343,7 +3344,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-064",
-      "created_at": "2026-11-19T11:24:52.464Z"
+      "created_at": "2026-11-19T12:11:33.974Z"
     },
     {
       "id": "pay-WT-063-2026-10",
@@ -3364,7 +3365,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-063",
-      "created_at": "2026-11-19T11:24:52.461Z"
+      "created_at": "2026-11-19T12:11:33.972Z"
     },
     {
       "id": "pay-WT-062-2026-10",
@@ -3385,7 +3386,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-062",
-      "created_at": "2026-11-19T11:24:52.458Z"
+      "created_at": "2026-11-19T12:11:33.970Z"
     },
     {
       "id": "pay-WT-061-2026-10",
@@ -3406,7 +3407,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-061",
-      "created_at": "2026-11-19T11:24:52.454Z"
+      "created_at": "2026-11-19T12:11:33.968Z"
     },
     {
       "id": "pay-WT-060-2026-10",
@@ -3427,7 +3428,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-060",
-      "created_at": "2026-11-19T11:24:52.450Z"
+      "created_at": "2026-11-19T12:11:33.966Z"
     },
     {
       "id": "pay-WT-059-2026-10",
@@ -3448,7 +3449,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-059",
-      "created_at": "2026-11-19T11:24:52.445Z"
+      "created_at": "2026-11-19T12:11:33.964Z"
     },
     {
       "id": "pay-WT-058-2026-10",
@@ -3469,7 +3470,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-058",
-      "created_at": "2026-11-19T11:24:52.441Z"
+      "created_at": "2026-11-19T12:11:33.962Z"
     },
     {
       "id": "pay-WT-057-2026-10",
@@ -3490,7 +3491,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-057",
-      "created_at": "2026-11-19T11:24:52.438Z"
+      "created_at": "2026-11-19T12:11:33.961Z"
     },
     {
       "id": "pay-WT-056-2026-10",
@@ -3511,7 +3512,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-056",
-      "created_at": "2026-11-19T11:24:52.433Z"
+      "created_at": "2026-11-19T12:11:33.959Z"
     },
     {
       "id": "pay-WT-055-2026-10",
@@ -3532,7 +3533,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-055",
-      "created_at": "2026-11-19T11:24:52.429Z"
+      "created_at": "2026-11-19T12:11:33.957Z"
     },
     {
       "id": "pay-WT-054-2026-10",
@@ -3553,7 +3554,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-054",
-      "created_at": "2026-11-19T11:24:52.425Z"
+      "created_at": "2026-11-19T12:11:33.956Z"
     },
     {
       "id": "pay-WT-053-2026-10",
@@ -3574,7 +3575,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-053",
-      "created_at": "2026-11-19T11:24:52.423Z"
+      "created_at": "2026-11-19T12:11:33.954Z"
     },
     {
       "id": "pay-WT-052-2026-10",
@@ -3595,7 +3596,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-052",
-      "created_at": "2026-11-19T11:24:52.420Z"
+      "created_at": "2026-11-19T12:11:33.952Z"
     },
     {
       "id": "pay-WT-051-2026-10",
@@ -3616,7 +3617,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-051",
-      "created_at": "2026-11-19T11:24:52.417Z"
+      "created_at": "2026-11-19T12:11:33.950Z"
     },
     {
       "id": "pay-WT-050-2026-10",
@@ -3637,7 +3638,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-050",
-      "created_at": "2026-11-19T11:24:52.413Z"
+      "created_at": "2026-11-19T12:11:33.948Z"
     },
     {
       "id": "pay-WT-049-2026-10",
@@ -3658,7 +3659,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-049",
-      "created_at": "2026-11-19T11:24:52.410Z"
+      "created_at": "2026-11-19T12:11:33.946Z"
     },
     {
       "id": "pay-WT-048-2026-10",
@@ -3679,7 +3680,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-048",
-      "created_at": "2026-11-19T11:24:52.407Z"
+      "created_at": "2026-11-19T12:11:33.943Z"
     },
     {
       "id": "pay-WT-047-2026-10",
@@ -3700,7 +3701,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-047",
-      "created_at": "2026-11-19T11:24:52.404Z"
+      "created_at": "2026-11-19T12:11:33.942Z"
     },
     {
       "id": "pay-WT-046-2026-10",
@@ -3721,7 +3722,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-046",
-      "created_at": "2026-11-19T11:24:52.400Z"
+      "created_at": "2026-11-19T12:11:33.940Z"
     },
     {
       "id": "pay-WT-045-2026-10",
@@ -3742,7 +3743,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-045",
-      "created_at": "2026-11-19T11:24:52.396Z"
+      "created_at": "2026-11-19T12:11:33.938Z"
     },
     {
       "id": "pay-WT-044-2026-10",
@@ -3763,7 +3764,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-044",
-      "created_at": "2026-11-19T11:24:52.393Z"
+      "created_at": "2026-11-19T12:11:33.936Z"
     },
     {
       "id": "pay-WT-043-2026-10",
@@ -3784,7 +3785,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-043",
-      "created_at": "2026-11-19T11:24:52.391Z"
+      "created_at": "2026-11-19T12:11:33.935Z"
     },
     {
       "id": "pay-WT-042-2026-10",
@@ -3805,7 +3806,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-042",
-      "created_at": "2026-11-19T11:24:52.387Z"
+      "created_at": "2026-11-19T12:11:33.932Z"
     },
     {
       "id": "pay-WT-041-2026-10",
@@ -3826,7 +3827,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-041",
-      "created_at": "2026-11-19T11:24:52.381Z"
+      "created_at": "2026-11-19T12:11:33.930Z"
     },
     {
       "id": "pay-WT-040-2026-10",
@@ -3847,7 +3848,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-040",
-      "created_at": "2026-11-19T11:24:52.378Z"
+      "created_at": "2026-11-19T12:11:33.929Z"
     },
     {
       "id": "pay-WT-039-2026-10",
@@ -3868,7 +3869,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-039",
-      "created_at": "2026-11-19T11:24:52.375Z"
+      "created_at": "2026-11-19T12:11:33.927Z"
     },
     {
       "id": "pay-WT-038-2026-10",
@@ -3889,7 +3890,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-038",
-      "created_at": "2026-11-19T11:24:52.371Z"
+      "created_at": "2026-11-19T12:11:33.926Z"
     },
     {
       "id": "pay-WT-037-2026-10",
@@ -3910,7 +3911,7 @@
       "status": "Processed",
       "payment_date": "2026-10-28",
       "payslip_number": "PAY-202610-037",
-      "created_at": "2026-11-19T11:24:52.367Z"
+      "created_at": "2026-11-19T12:11:33.923Z"
     },
     {
       "id": "pay-WT-036-2026-10",
@@ -4771,6 +4772,54 @@
   ],
   "smsLogs": [
     {
+      "id": "sms-1795090294142-22",
+      "employee_id": "WT-037",
+      "phone": "+1 (555) 012-3437",
+      "message_type": "shift_punch_reminder",
+      "date_for": "2028-02-294141",
+      "message_body": "Dear Isabella Wood, your shift General Shift is scheduled at 09:00. Please log in to WorkTrack to punch your attendance. – Zyrolix",
+      "status": "Sent",
+      "error_message": null,
+      "gateway_response": "Simulated Gateway (MSG91 sandbox): Delivered to +1 (555) 012-3437 at 5:41:34 pm",
+      "sent_at": "2026-11-19T12:11:34.142Z"
+    },
+    {
+      "id": "sms-1795090293903-348",
+      "employee_id": "WT-037",
+      "phone": "+1 (555) 012-3437",
+      "message_type": "absence_alert",
+      "date_for": "2028-01-293902",
+      "message_body": "Dear Isabella Wood, you have been marked absent on 2028-01-293902 for your assigned Evening Shift. Please contact HR if you believe this is incorrect. – WorkTrack",
+      "status": "Sent",
+      "error_message": null,
+      "gateway_response": "Simulated Gateway (MSG91 sandbox): Delivered to +1 (555) 012-3437 at 5:41:33 pm",
+      "sent_at": "2026-11-19T12:11:33.917Z"
+    },
+    {
+      "id": "sms-1795090075283-291",
+      "employee_id": "WT-037",
+      "phone": "+1 (555) 012-3437",
+      "message_type": "shift_punch_reminder",
+      "date_for": "2028-02-075282",
+      "message_body": "Dear Isabella Wood, your shift General Shift is scheduled at 09:00. Please log in to WorkTrack to punch your attendance. – Zyrolix",
+      "status": "Sent",
+      "error_message": null,
+      "gateway_response": "Simulated Gateway (MSG91 sandbox): Delivered to +1 (555) 012-3437 at 5:37:55 pm",
+      "sent_at": "2026-11-19T12:07:55.283Z"
+    },
+    {
+      "id": "sms-1795090075098-178",
+      "employee_id": "WT-037",
+      "phone": "+1 (555) 012-3437",
+      "message_type": "absence_alert",
+      "date_for": "2028-01-075097",
+      "message_body": "Dear Isabella Wood, you have been marked absent on 2028-01-075097 for your assigned Evening Shift. Please contact HR if you believe this is incorrect. – WorkTrack",
+      "status": "Sent",
+      "error_message": null,
+      "gateway_response": "Simulated Gateway (MSG91 sandbox): Delivered to +1 (555) 012-3437 at 5:37:55 pm",
+      "sent_at": "2026-11-19T12:07:55.114Z"
+    },
+    {
       "id": "sms-1795087492783-345",
       "employee_id": "WT-037",
       "phone": "+1 (555) 012-3437",
@@ -5036,6 +5085,62 @@
     }
   ],
   "activities": [
+    {
+      "id": "act-1795090294152",
+      "title": "Password changed for Isabella Wood",
+      "description": "Successfully reset via EMAIL OTP authentication",
+      "type": "auth",
+      "created_at": "2026-11-19T12:11:34.152Z"
+    },
+    {
+      "id": "act-1795090294147",
+      "title": "Password reset code requested for Isabella Wood",
+      "description": "Dispatched via EMAIL to is***d@acme.co",
+      "type": "auth",
+      "created_at": "2026-11-19T12:11:34.147Z"
+    },
+    {
+      "id": "act-1795090294144",
+      "title": "SMS sent to Isabella Wood",
+      "description": "SHIFT PUNCH_REMINDER: \"Dear Isabella Wood, your shift General Shift ...\"",
+      "type": "sms",
+      "created_at": "2026-11-19T12:11:34.144Z"
+    },
+    {
+      "id": "act-1795090294139",
+      "title": "Payroll generated for 2026-10",
+      "description": "93 employees processed totaling $306,639.00",
+      "type": "payroll",
+      "created_at": "2026-11-19T12:11:34.139Z"
+    },
+    {
+      "id": "act-1795090293920",
+      "title": "SMS sent to Isabella Wood",
+      "description": "ABSENCE ALERT: \"Dear Isabella Wood, you have been marked abse...\"",
+      "type": "sms",
+      "created_at": "2026-11-19T12:11:33.920Z"
+    },
+    {
+      "id": "act-1795090075284",
+      "title": "SMS sent to Isabella Wood",
+      "description": "SHIFT PUNCH_REMINDER: \"Dear Isabella Wood, your shift General Shift ...\"",
+      "type": "sms",
+      "created_at": "2026-11-19T12:07:55.284Z"
+    },
+    {
+      "id": "act-1795090075281",
+      "title": "Payroll generated for 2026-10",
+      "description": "93 employees processed totaling $306,639.00",
+      "type": "payroll",
+      "created_at": "2026-11-19T12:07:55.281Z"
+    },
+    {
+      "id": "act-1795090075116",
+      "title": "SMS sent to Isabella Wood",
+      "description": "ABSENCE ALERT: \"Dear Isabella Wood, you have been marked abse...\"",
+      "type": "sms",
+      "created_at": "2026-11-19T12:07:55.116Z"
+    },
     {
       "id": "act-1795087492788",
       "title": "SMS sent to Isabella Wood",
@@ -5329,62 +5434,6 @@
       "description": "WT-029 deleted from system",
       "type": "employee",
       "created_at": "2026-11-14T08:06:26.354Z"
-    },
-    {
-      "id": "act-1794643584844",
-      "title": "Employee removed: Adrian Harris",
-      "description": "WT-028 deleted from system",
-      "type": "employee",
-      "created_at": "2026-11-14T08:06:24.844Z"
-    },
-    {
-      "id": "act-1794643583845",
-      "title": "Employee removed: Nova Johnson",
-      "description": "WT-027 deleted from system",
-      "type": "employee",
-      "created_at": "2026-11-14T08:06:23.845Z"
-    },
-    {
-      "id": "act-1794643583014",
-      "title": "Employee removed: Ezra Bryant",
-      "description": "WT-026 deleted from system",
-      "type": "employee",
-      "created_at": "2026-11-14T08:06:23.014Z"
-    },
-    {
-      "id": "act-1794643581903",
-      "title": "Employee removed: Everly Hughes",
-      "description": "WT-025 deleted from system",
-      "type": "employee",
-      "created_at": "2026-11-14T08:06:21.903Z"
-    },
-    {
-      "id": "act-1794643581144",
-      "title": "Employee removed: Hunter Henderson",
-      "description": "WT-024 deleted from system",
-      "type": "employee",
-      "created_at": "2026-11-14T08:06:21.144Z"
-    },
-    {
-      "id": "act-1794643580272",
-      "title": "Employee removed: Skylar Kelly",
-      "description": "WT-023 deleted from system",
-      "type": "employee",
-      "created_at": "2026-11-14T08:06:20.272Z"
-    },
-    {
-      "id": "act-1794643579483",
-      "title": "Employee removed: Josiah Torres",
-      "description": "WT-022 deleted from system",
-      "type": "employee",
-      "created_at": "2026-11-14T08:06:19.483Z"
-    },
-    {
-      "id": "act-1794643578711",
-      "title": "Employee removed: Brooklyn Bailey",
-      "description": "WT-021 deleted from system",
-      "type": "employee",
-      "created_at": "2026-11-14T08:06:18.711Z"
     }
   ],
   "employers": [

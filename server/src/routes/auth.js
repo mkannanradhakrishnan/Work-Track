@@ -762,7 +762,7 @@ router.post('/create-company', (req, res) => {
       adminEmail,
       adminPhone,
       country,
-      starterOption: 'clean'
+      starterOption = 'clean'
     } = req.body;
 
     if (!name || !name.trim()) {
