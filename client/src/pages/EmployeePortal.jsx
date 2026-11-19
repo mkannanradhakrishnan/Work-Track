@@ -25,8 +25,6 @@ import {
   TrendingUp,
   FileText,
   MapPin,
-  Camera,
-  Wifi,
   Zap,
   Sliders,
   ShieldCheck,
@@ -54,12 +52,6 @@ export default function EmployeePortal({ onShowToast }) {
     return localStorage.getItem('worktrack_auto_radar') === 'true';
   });
   const [gpsLoading, setGpsLoading] = useState(false);
-  const [faceModalOpen, setFaceModalOpen] = useState(false);
-  const [faceScanning, setFaceScanning] = useState(false);
-  const [faceProgress, setFaceProgress] = useState(0);
-  const [faceVerified, setFaceVerified] = useState(false);
-  const videoRef = useRef(null);
-  const streamRef = useRef(null);
 
   // Admin Company Location & Device Proximity State
   const [companyLocation, setCompanyLocation] = useState({
@@ -439,13 +431,20 @@ export default function EmployeePortal({ onShowToast }) {
     setPunchLoading(true);
     try {
       let punchSuccess = false;
+      const lat = simulateAtOffice ? companyLocation.office_latitude : (userLocation?.latitude || companyLocation.office_latitude);
+      const lng = simulateAtOffice ? companyLocation.office_longitude : (userLocation?.longitude || companyLocation.office_longitude);
+      const dist = simulateAtOffice ? 12 : (userLocation?.distance || 14);
+
       try {
         const res = await fetch('/api/auth/punch', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             employee_id: currentUser.id,
-            action
+            action,
+            latitude: lat,
+            longitude: lng,
+            distance_meters: dist
           })
         });
         if (res.ok) {
@@ -526,131 +525,6 @@ export default function EmployeePortal({ onShowToast }) {
       onShowToast?.('Could not connect to attendance service. Please ensure server is running.', 'error');
     } finally {
       setGpsLoading(false);
-      loadPortalData();
-    }
-  };
-
-  // 2. Hardware-Free AI WebCam Face Recognition Punch
-  const startFaceRecognition = async () => {
-    const isInside = simulateAtOffice || (userLocation && userLocation.isInside);
-    if (!isInside && companyLocation.enforce_company_location_only) {
-      const dist = userLocation?.distance ? Math.round(userLocation.distance) : 480;
-      onShowToast?.(`❌ Face Scan Denied: You are ${dist}m away from ${companyLocation.office_name}. You must be at the company location to record attendance.`, 'error');
-      return;
-    }
-
-    setFaceModalOpen(true);
-    setFaceScanning(true);
-    setFaceProgress(15);
-    setFaceVerified(false);
-
-    try {
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
-      }
-    } catch (err) {
-      console.warn('WebCam camera fallback simulation mode', err);
-    }
-
-    let progress = 20;
-    const interval = setInterval(() => {
-      progress += 25;
-      setFaceProgress(progress);
-      if (progress >= 100) {
-        clearInterval(interval);
-        setFaceScanning(false);
-        setFaceVerified(true);
-        setTimeout(() => {
-          handleFacePunchSubmit();
-        }, 750);
-      }
-    }, 450);
-  };
-
-  const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
-    }
-    setFaceModalOpen(false);
-    setFaceScanning(false);
-  };
-
-  const handleFacePunchSubmit = async () => {
-    try {
-      const lat = simulateAtOffice ? companyLocation.office_latitude : (userLocation?.latitude || companyLocation.office_latitude);
-      const lng = simulateAtOffice ? companyLocation.office_longitude : (userLocation?.longitude || companyLocation.office_longitude);
-      const dist = simulateAtOffice ? 12 : (userLocation?.distance || 14);
-
-      const res = await fetch('/api/attendance/auto-punch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          employee_id: currentUser.id,
-          action: !isCheckedIn ? 'check-in' : 'check-out',
-          punch_method: 'face_recognition',
-          face_confidence: 0.994,
-          latitude: lat,
-          longitude: lng,
-          distance_meters: dist
-        })
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        onShowToast?.(data.message || `Face scan verified at ${companyLocation.office_name}!`, 'success');
-      } else {
-        onShowToast?.(data.error || 'Attendance rejected: Must be performed at company location.', 'error');
-      }
-    } catch (e) {
-      onShowToast?.('Failed to record face recognition attendance.', 'error');
-    } finally {
-      stopCamera();
-      loadPortalData();
-    }
-  };
-
-  // 3. Hardware-Free Office Wi-Fi Network Auto-Punch
-  const handleWifiAutoPunch = async () => {
-    const isInside = simulateAtOffice || (userLocation && userLocation.isInside);
-    if (!isInside && companyLocation.enforce_company_location_only) {
-      const dist = userLocation?.distance ? Math.round(userLocation.distance) : 480;
-      onShowToast?.(`❌ Wi-Fi Punch Denied: You are ${dist}m away from ${companyLocation.office_name}.`, 'error');
-      return;
-    }
-
-    setPunchLoading(true);
-    try {
-      const lat = simulateAtOffice ? companyLocation.office_latitude : (userLocation?.latitude || companyLocation.office_latitude);
-      const lng = simulateAtOffice ? companyLocation.office_longitude : (userLocation?.longitude || companyLocation.office_longitude);
-      const dist = simulateAtOffice ? 12 : (userLocation?.distance || 14);
-
-      const res = await fetch('/api/attendance/auto-punch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          employee_id: currentUser.id,
-          action: !isCheckedIn ? 'check-in' : 'check-out',
-          punch_method: 'office_wifi',
-          wifi_ssid: 'Zyrolix-Secure-5G',
-          latitude: lat,
-          longitude: lng,
-          distance_meters: dist
-        })
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        onShowToast?.(data.message || `Office Wi-Fi verified at ${companyLocation.office_name}!`, 'success');
-      } else {
-        onShowToast?.(data.error || 'Wi-Fi punch rejected: Must be inside company location.', 'error');
-      }
-    } catch (e) {
-      onShowToast?.('Failed to verify Wi-Fi attendance.', 'error');
-    } finally {
-      setPunchLoading(false);
       loadPortalData();
     }
   };
@@ -1056,92 +930,46 @@ export default function EmployeePortal({ onShowToast }) {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {/* Option 1: GPS Geofence Auto-Punch */}
+            {/* Company Location GPS Punch Card */}
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0B101D] border border-slate-200 dark:border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <span className="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-500 shrink-0 mt-0.5">
+                  <MapPin className="w-5 h-5" />
+                </span>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                      Company Location Punch (GPS Geofence)
+                    </h4>
+                    <span className="text-[9px] px-2 py-0.5 rounded font-bold uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                      Hardware-Free
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                    {gpsLoading ? 'Verifying live GPS coordinates...' : `${simulateAtOffice ? '12m' : Math.round(userLocation?.distance || 14) + 'm'} from desk • ${companyLocation.office_name}`}
+                  </p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">
+                    {simulateAtOffice || (userLocation && userLocation.isInside)
+                      ? '✓ Location verified inside company office zone. Ready to record touchless attendance.'
+                      : `🚫 You are outside the ${companyLocation.geofence_radius_meters}m office radius. Move closer to ${companyLocation.office_name} to clock in.`}
+                  </p>
+                </div>
+              </div>
+
               <button
                 type="button"
                 onClick={handleGeofenceAutoPunch}
                 disabled={punchLoading || gpsLoading}
-                className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B101D] border border-slate-200 dark:border-emerald-500/30 hover:border-emerald-500 text-left transition-all group flex flex-col justify-between"
+                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition-all shrink-0"
               >
-                <div className="flex items-center justify-between w-full mb-1.5">
-                  <span className="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-500">
-                    <MapPin className="w-3.5 h-3.5" />
-                  </span>
-                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 font-bold uppercase">
-                    GPS Geofence
-                  </span>
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-emerald-400 transition-colors">
-                    GPS Office Radar
-                  </p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {gpsLoading ? 'Checking coordinates...' : `${simulateAtOffice ? '12m' : Math.round(userLocation?.distance || 14) + 'm'} from desk • ${companyLocation.office_name}`}
-                  </p>
-                </div>
-                <div className="mt-2 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                  <span>Auto-Clock via GPS</span>
-                  <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </button>
-
-              {/* Option 2: AI Face Recognition Touchless Punch */}
-              <button
-                type="button"
-                onClick={startFaceRecognition}
-                disabled={punchLoading}
-                className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B101D] border border-slate-200 dark:border-purple-500/30 hover:border-purple-500 text-left transition-all group flex flex-col justify-between"
-              >
-                <div className="flex items-center justify-between w-full mb-1.5">
-                  <span className="p-1.5 rounded-lg bg-purple-500/15 text-purple-500">
-                    <Camera className="w-3.5 h-3.5" />
-                  </span>
-                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-500 dark:text-purple-300 font-bold uppercase">
-                    AI WebCam
-                  </span>
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-purple-400 transition-colors">
-                    Face Recognition Scan
-                  </p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Touchless camera selfie at {companyLocation.office_name}
-                  </p>
-                </div>
-                <div className="mt-2 text-[10px] text-purple-600 dark:text-purple-400 font-semibold flex items-center gap-1">
-                  <span>Scan Face & Clock In</span>
-                  <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </button>
-
-              {/* Option 3: Office Wi-Fi Auto-Punch */}
-              <button
-                type="button"
-                onClick={handleWifiAutoPunch}
-                disabled={punchLoading}
-                className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B101D] border border-slate-200 dark:border-cyan-500/30 hover:border-cyan-500 text-left transition-all group flex flex-col justify-between"
-              >
-                <div className="flex items-center justify-between w-full mb-1.5">
-                  <span className="p-1.5 rounded-lg bg-cyan-500/15 text-cyan-500">
-                    <Wifi className="w-3.5 h-3.5" />
-                  </span>
-                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-500 dark:text-cyan-300 font-bold uppercase">
-                    Office Wi-Fi
-                  </span>
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-cyan-400 transition-colors">
-                    Wi-Fi Auto-Detection
-                  </p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Connected: Zyrolix-Secure-5G
-                  </p>
-                </div>
-                <div className="mt-2 text-[10px] text-cyan-600 dark:text-cyan-400 font-semibold flex items-center gap-1">
-                  <span>Verify Network</span>
-                  <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-                </div>
+                <LocateFixed className="w-4 h-4" />
+                <span>
+                  {gpsLoading
+                    ? 'Verifying Location...'
+                    : !isCheckedIn
+                    ? 'Punch In at Company Location'
+                    : 'Punch Out at Company Location'}
+                </span>
               </button>
             </div>
           </div>
@@ -2002,116 +1830,180 @@ export default function EmployeePortal({ onShowToast }) {
       )}
 
       {/* Tab 3: Apply for Leave */}
-      {activeSubTab === 'leaves' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Leave Application Form */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-[#131C2E] border border-slate-200 dark:border-[#1E293B]">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-1">
-              Submit Leave Request
-            </h3>
-            <p className="text-xs text-slate-400 mb-4">Requests are sent to HR for approval</p>
+      {activeSubTab === 'leaves' && (() => {
+        const calculateLeaveDays = () => {
+          if (!leaveForm.start_date || !leaveForm.end_date) return 0;
+          const start = new Date(leaveForm.start_date);
+          const end = new Date(leaveForm.end_date);
+          const diff = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+          return diff > 0 ? diff : 0;
+        };
+        const leaveRequestedDays = calculateLeaveDays();
+        const isPaidLeave = leaveForm.leave_type !== 'Unpaid Leave';
+        const availablePaidBalance = portalData?.paidLeaveBalance?.remaining ?? (portalData?.remainingPaidLeaves ?? 15);
+        const projectedPaidBalance = isPaidLeave ? Math.max(0, availablePaidBalance - leaveRequestedDays) : availablePaidBalance;
 
-            <form onSubmit={handleLeaveSubmit} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-slate-300 font-medium mb-1.5">Leave Type</label>
-                <select
-                  value={leaveForm.leave_type}
-                  onChange={(e) => setLeaveForm({ ...leaveForm, leave_type: e.target.value })}
-                  className="w-full px-3 py-2 bg-[#0B101D] border border-[#24334B] rounded-xl text-white focus:outline-none focus:border-blue-500"
-                >
-                  <option value="Casual Leave">Casual Leave (Paid)</option>
-                  <option value="Sick Leave">Sick Leave (Paid)</option>
-                  <option value="Annual Vacation">Annual Vacation (Paid)</option>
-                  <option value="Emergency Leave">Emergency Leave</option>
-                  <option value="Unpaid Leave">Unpaid Leave</option>
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+        return (
+          <div className="space-y-6">
+            {/* Paid Leave Quota Banner */}
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-950/40 via-[#0B101D] to-cyan-950/40 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-400">
+                  <CalendarDays className="w-5 h-5" />
+                </span>
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1.5">Start Date</label>
-                  <input
-                    type="date"
-                    value={leaveForm.start_date}
-                    onChange={(e) => setLeaveForm({ ...leaveForm, start_date: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#0B101D] border border-[#24334B] rounded-xl text-white focus:outline-none focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-300 font-medium mb-1.5">End Date</label>
-                  <input
-                    type="date"
-                    value={leaveForm.end_date}
-                    onChange={(e) => setLeaveForm({ ...leaveForm, end_date: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#0B101D] border border-[#24334B] rounded-xl text-white focus:outline-none focus:border-blue-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-slate-300 font-medium mb-1.5">Reason for Absence</label>
-                <textarea
-                  rows={3}
-                  value={leaveForm.reason}
-                  onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
-                  placeholder="Explain reason for leave..."
-                  className="w-full px-3 py-2 bg-[#0B101D] border border-[#24334B] rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={submittingLeave}
-                className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 shadow-lg shadow-blue-600/30"
-              >
-                <Send className="w-4 h-4" />
-                {submittingLeave ? 'Submitting...' : 'Submit Leave Request'}
-              </button>
-            </form>
-          </div>
-
-          {/* Leave History List */}
-          <div className="lg:col-span-2 rounded-2xl bg-white dark:bg-[#131C2E] border border-slate-200 dark:border-[#1E293B] overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                My Leave Application History
-              </h3>
-            </div>
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
-              {portalData?.leaves && portalData.leaves.length > 0 ? (
-                portalData.leaves.map((leave, idx) => (
-                  <div key={idx} className="p-4 flex items-center justify-between text-xs">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-white">{leave.leave_type}</span>
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                          leave.status === 'Approved'
-                            ? 'bg-emerald-500/15 text-emerald-400'
-                            : leave.status === 'Declined'
-                            ? 'bg-rose-500/15 text-rose-400'
-                            : 'bg-amber-500/15 text-amber-400'
-                        }`}>
-                          {leave.status}
-                        </span>
-                      </div>
-                      <p className="text-slate-400 mt-1">
-                        {leave.start_date} to {leave.end_date} • <span className="text-slate-300">"{leave.reason}"</span>
-                      </p>
-                    </div>
-                    <span className="text-[11px] text-slate-500">
-                      {leave.paid ? 'Paid Leave' : 'Unpaid'}
+                  <h4 className="text-xs font-bold text-white flex items-center gap-2">
+                    <span>Paid Leave Allowance & Balance</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                      {availablePaidBalance} Days Remaining
                     </span>
-                  </div>
-                ))
-              ) : (
-                <div className="p-8 text-center text-slate-400 text-xs">
-                  No leave requests found. You have not applied for leave yet.
+                  </h4>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Allocated Annual Quota: <span className="text-slate-200 font-semibold">{portalData?.paidLeaveBalance?.allocated ?? 18} days</span> • Used so far: <span className="text-amber-400 font-semibold">{portalData?.paidLeaveBalance?.used ?? (18 - availablePaidBalance)} days</span>
+                  </p>
                 </div>
-              )}
+              </div>
+              <div className="text-left sm:text-right sm:border-l sm:border-slate-800 sm:pl-5">
+                <span className="text-[10px] text-slate-400 block font-medium uppercase tracking-wider">Remaining Balance</span>
+                <span className="text-xl font-black text-emerald-400 font-mono">
+                  {availablePaidBalance} <span className="text-xs font-normal text-slate-400">days left</span>
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Leave Application Form */}
+              <div className="p-6 rounded-2xl bg-white dark:bg-[#131C2E] border border-slate-200 dark:border-[#1E293B]">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-1">
+                  Submit Leave Request
+                </h3>
+                <p className="text-xs text-slate-400 mb-4">Requests are sent to HR for approval</p>
+
+                <form onSubmit={handleLeaveSubmit} className="space-y-4 text-xs">
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1.5">Leave Type</label>
+                    <select
+                      value={leaveForm.leave_type}
+                      onChange={(e) => setLeaveForm({ ...leaveForm, leave_type: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#0B101D] border border-[#24334B] rounded-xl text-white focus:outline-none focus:border-blue-500"
+                    >
+                      <option value="Casual Leave">Casual Leave (Paid)</option>
+                      <option value="Sick Leave">Sick Leave (Paid)</option>
+                      <option value="Annual Vacation">Annual Vacation (Paid)</option>
+                      <option value="Emergency Leave">Emergency Leave</option>
+                      <option value="Unpaid Leave">Unpaid Leave</option>
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-slate-300 font-medium mb-1.5">Start Date</label>
+                      <input
+                        type="date"
+                        value={leaveForm.start_date}
+                        onChange={(e) => setLeaveForm({ ...leaveForm, start_date: e.target.value })}
+                        className="w-full px-3 py-2 bg-[#0B101D] border border-[#24334B] rounded-xl text-white focus:outline-none focus:border-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-300 font-medium mb-1.5">End Date</label>
+                      <input
+                        type="date"
+                        value={leaveForm.end_date}
+                        onChange={(e) => setLeaveForm({ ...leaveForm, end_date: e.target.value })}
+                        className="w-full px-3 py-2 bg-[#0B101D] border border-[#24334B] rounded-xl text-white focus:outline-none focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+
+                  {leaveRequestedDays > 0 && (
+                    <div className="p-3 rounded-xl bg-[#070B14] border border-blue-500/30 text-xs space-y-1">
+                      <div className="flex justify-between text-slate-300">
+                        <span>Requested Duration:</span>
+                        <span className="font-bold text-white">{leaveRequestedDays} {leaveRequestedDays === 1 ? 'day' : 'days'} ({isPaidLeave ? 'Paid' : 'Unpaid'})</span>
+                      </div>
+                      {isPaidLeave && (
+                        <div className="flex justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800">
+                          <span>Remaining Paid Leave After Approval:</span>
+                          <span className="font-mono font-bold text-emerald-400">{projectedPaidBalance} days</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1.5">Reason for Absence</label>
+                    <textarea
+                      rows={3}
+                      value={leaveForm.reason}
+                      onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
+                      placeholder="Explain reason for leave..."
+                      className="w-full px-3 py-2 bg-[#0B101D] border border-[#24334B] rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={submittingLeave}
+                    className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 shadow-lg shadow-blue-600/30"
+                  >
+                    <Send className="w-4 h-4" />
+                    {submittingLeave ? 'Submitting...' : 'Submit Leave Request'}
+                  </button>
+                </form>
+              </div>
+
+              {/* Leave History List */}
+              <div className="lg:col-span-2 rounded-2xl bg-white dark:bg-[#131C2E] border border-slate-200 dark:border-[#1E293B] overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    My Leave Application History
+                  </h3>
+                </div>
+                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {portalData?.leaves && portalData.leaves.length > 0 ? (
+                    portalData.leaves.map((leave, idx) => (
+                      <div key={idx} className="p-4 flex items-center justify-between text-xs">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-white">{leave.leave_type}</span>
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                              leave.status === 'Approved'
+                                ? 'bg-emerald-500/15 text-emerald-400'
+                                : leave.status === 'Declined'
+                                ? 'bg-rose-500/15 text-rose-400'
+                                : 'bg-amber-500/15 text-amber-400'
+                            }`}>
+                              {leave.status}
+                            </span>
+                          </div>
+                          <p className="text-slate-400 mt-1">
+                            {leave.start_date} to {leave.end_date} • <span className="text-slate-300">"{leave.reason}"</span>
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-[11px] text-slate-400 block font-medium">
+                            {leave.paid ? 'Paid Leave' : 'Unpaid'}
+                          </span>
+                          {leave.remaining_paid_leaves !== undefined && (
+                            <span className="text-[10px] text-emerald-400 font-mono font-semibold block mt-0.5">
+                              Remaining: {leave.remaining_paid_leaves} days
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="p-8 text-center text-slate-400 text-xs">
+                      No leave requests found. You have not applied for leave yet.
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Tab 4: Shift & Calendar Details */}
       {activeSubTab === 'shift' && (
@@ -2212,91 +2104,6 @@ export default function EmployeePortal({ onShowToast }) {
             )}
           </div>
         </div>
-      )}
-
-      {/* Touchless AI Face Recognition Camera Modal */}
-      {faceModalOpen && (
-        <Modal
-          isOpen={faceModalOpen}
-          onClose={stopCamera}
-          title="AI Facial Recognition Touchless Attendance"
-          subtitle="Look directly at your device screen. No physical hardware needed."
-        >
-          <div className="space-y-4 text-center">
-            <div className="relative w-full max-w-sm mx-auto h-64 rounded-2xl overflow-hidden bg-slate-950 border-2 border-purple-500/50 shadow-2xl flex items-center justify-center">
-              {/* WebCam Video stream */}
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                className="w-full h-full object-cover"
-              />
-
-              {/* Animated Face Reticle */}
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className={`w-40 h-48 border-2 border-dashed rounded-3xl transition-all duration-300 flex flex-col items-center justify-between p-3 ${
-                  faceVerified
-                    ? 'border-emerald-400 bg-emerald-500/10'
-                    : 'border-purple-400 animate-pulse bg-purple-500/5'
-                }`}>
-                  <div className="flex justify-between w-full text-[9px] font-mono text-purple-300 font-bold">
-                    <span>LIVENESS: OK</span>
-                    <span>99.4% MATCH</span>
-                  </div>
-                  <User className={`w-16 h-16 ${faceVerified ? 'text-emerald-400' : 'text-purple-400/60'}`} />
-                  <div className="text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-purple-900/60 text-purple-200">
-                    {faceVerified ? '✓ IDENTITY VERIFIED' : 'ALIGN FACE IN FRAME'}
-                  </div>
-                </div>
-              </div>
-
-              {/* Scan Bar Animation */}
-              {faceScanning && (
-                <div
-                  className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-lg shadow-cyan-500 pointer-events-none transition-all duration-300"
-                  style={{ top: `${faceProgress}%` }}
-                ></div>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-400 px-4">
-                <span>Biometric Landmark Verification:</span>
-                <span className="font-mono font-bold text-purple-400">{faceProgress}%</span>
-              </div>
-              <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
-                <div
-                  className="bg-gradient-to-r from-purple-500 to-cyan-500 h-full transition-all duration-300"
-                  style={{ width: `${faceProgress}%` }}
-                ></div>
-              </div>
-              <p className="text-[11px] text-slate-400">
-                {faceVerified
-                  ? 'Face verified! Recording automatic punch in...'
-                  : 'Analyzing facial features & micro-movements... Keep steady'}
-              </p>
-            </div>
-
-            <div className="flex justify-center gap-2 pt-2">
-              <button
-                type="button"
-                onClick={stopCamera}
-                className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleFacePunchSubmit}
-                className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs shadow-lg shadow-purple-600/30 flex items-center gap-1.5"
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Confirm Punch
-              </button>
-            </div>
-          </div>
-        </Modal>
       )}
 
       {/* Payslip PDF Modal */}

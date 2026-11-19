@@ -359,7 +359,7 @@ export default function Attendance({ onShowToast }) {
               </span>
             </div>
             <p className="text-[11px] text-slate-300 max-w-2xl">
-              Automatic employee attendance via software sensors: GPS Geofencing radius (150m), AI WebCam Face Verification, and Office Wi-Fi auto-detection — no biometric or card hardware needed.
+              Automatic employee attendance via software sensors: GPS Geofencing radius with company location enforcement — no biometric, RFID, or punch hardware needed.
             </p>
           </div>
 
@@ -401,14 +401,14 @@ export default function Attendance({ onShowToast }) {
             </div>
           </div>
           <div className="flex items-center gap-2 p-2 rounded-lg bg-[#070B14]/60 border border-cyan-500/15">
-            <Camera className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+            <LocateFixed className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
             <div>
-              <span className="text-[10px] text-slate-400 block font-medium">AI Face Liveness</span>
-              <span className="font-semibold text-purple-300">Touchless Camera Scan</span>
+              <span className="text-[10px] text-slate-400 block font-medium">GPS Geofence Perimeter</span>
+              <span className="font-semibold text-emerald-300">{autoConfig.geofence_radius_meters}m Radius</span>
             </div>
           </div>
           <div className="flex items-center gap-2 p-2 rounded-lg bg-[#070B14]/60 border border-cyan-500/15">
-            <Wifi className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+            <Zap className="w-3.5 h-3.5 text-blue-400 shrink-0" />
             <div>
               <span className="text-[10px] text-slate-400 block font-medium">Hardware Dependency</span>
               <span className="font-semibold text-blue-300">0% Hardware Free</span>
@@ -690,17 +690,7 @@ export default function Attendance({ onShowToast }) {
                         {att.punch_method === 'geofence' ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                             <MapPin className="w-2.5 h-2.5" />
-                            {att.punch_location || 'Geofence (14m)'}
-                          </span>
-                        ) : att.punch_method === 'face_recognition' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/15 text-purple-400 border border-purple-500/30">
-                            <Camera className="w-2.5 h-2.5" />
-                            {att.punch_location || 'AI Face (99.4%)'}
-                          </span>
-                        ) : att.punch_method === 'office_wifi' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
-                            <Wifi className="w-2.5 h-2.5" />
-                            {att.punch_location || 'Office Wi-Fi'}
+                            {att.punch_location || 'Company Location'}
                           </span>
                         ) : att.punch_method === 'auto_shift' ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">
@@ -709,8 +699,8 @@ export default function Attendance({ onShowToast }) {
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-500/15 text-slate-400 border border-slate-500/30">
-                            <Smartphone className="w-2.5 h-2.5" />
-                            Web Sensor
+                            <MapPin className="w-2.5 h-2.5" />
+                            {att.punch_location || 'Office Location'}
                           </span>
                         )}
                       </td>
@@ -1159,57 +1149,6 @@ export default function Attendance({ onShowToast }) {
                 <p className="text-[10px] text-emerald-300/90 font-medium">
                   ✓ Employees will only be able to punch if physically located within {autoConfig.geofence_radius_meters} meters of these coordinates.
                 </p>
-              </div>
-            </div>
-
-            {/* AI Face Recognition Card */}
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B101D] border border-slate-200 dark:border-[#1E293B] space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 text-xs">
-                  <Camera className="w-4 h-4 text-purple-400" />
-                  AI Face Recognition / WebCam Scan
-                </span>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={autoConfig.allow_face_recognition}
-                    onChange={(e) => setAutoConfig({ ...autoConfig, allow_face_recognition: e.target.checked })}
-                    className="sr-only peer"
-                  />
-                  <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-purple-600"></div>
-                </label>
-              </div>
-              <p className="text-[11px] text-slate-400">
-                Face scans must also be performed within the Company Location perimeter for touchless verification.
-              </p>
-            </div>
-
-            {/* Office Wi-Fi Network */}
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B101D] border border-slate-200 dark:border-[#1E293B] space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 text-xs">
-                  <Wifi className="w-4 h-4 text-cyan-400" />
-                  Office Wi-Fi / Network Subnet Detection
-                </span>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={autoConfig.allow_wifi_auto_punch}
-                    onChange={(e) => setAutoConfig({ ...autoConfig, allow_wifi_auto_punch: e.target.checked })}
-                    className="sr-only peer"
-                  />
-                  <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-cyan-600"></div>
-                </label>
-              </div>
-              <div>
-                <label className="block text-[11px] font-medium text-slate-400 mb-1">Authorized Office Wi-Fi SSIDs</label>
-                <input
-                  type="text"
-                  value={autoConfig.authorized_wifi_ssids}
-                  onChange={(e) => setAutoConfig({ ...autoConfig, authorized_wifi_ssids: e.target.value })}
-                  placeholder="e.g. Zyrolix-Office-WiFi, Zyrolix-Secure-5G"
-                  className="w-full px-3 py-1.5 bg-white dark:bg-[#131C2E] border border-slate-200 dark:border-[#24334B] rounded-lg text-slate-200 text-xs"
-                />
               </div>
             </div>
 

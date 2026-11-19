@@ -180,8 +180,6 @@ export function recordAttendanceEntry(payload) {
   const resolvedMethod = punch_method || (is_manual ? 'manual' : 'auto_shift');
   const resolvedLocation = punch_location || (
     resolvedMethod === 'geofence' ? 'GPS Geofence (Office Zone)' :
-    resolvedMethod === 'face_recognition' ? 'AI WebCam Face Scan' :
-    resolvedMethod === 'office_wifi' ? 'Office Wi-Fi Network' :
     resolvedMethod === 'auto_shift' ? 'Auto-Shift Scheduler' : 'Office HQ'
   );
 
@@ -201,7 +199,7 @@ export function recordAttendanceEntry(payload) {
     punch_method: resolvedMethod,
     punch_location: resolvedLocation,
     device_info: device_info || 'Touchless Browser Engine (No Hardware Required)',
-    face_verified: Boolean(face_verified),
+    face_verified: false,
     notes,
     created_at: new Date().toISOString()
   };

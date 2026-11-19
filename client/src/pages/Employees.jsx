@@ -51,6 +51,7 @@ export default function Employees({ onShowToast }) {
     standard_hours: 8,
     overtime_rate: 26,
     assigned_shift_id: 'shift-2',
+    allocated_paid_leaves: 18,
     status: 'Active'
   });
 
@@ -599,7 +600,7 @@ export default function Employees({ onShowToast }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <div>
               <label className="block text-slate-600 dark:text-slate-400 font-medium mb-1.5">
                 Assigned shift
@@ -637,6 +638,18 @@ export default function Employees({ onShowToast }) {
                 type="number"
                 value={formData.standard_hours}
                 onChange={(e) => setFormData({ ...formData, standard_hours: Number(e.target.value) })}
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0E1626] border border-slate-200 dark:border-[#223147] rounded-lg text-slate-800 dark:text-slate-200 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-slate-600 dark:text-slate-400 font-medium mb-1.5">
+                Paid leaves (year)
+              </label>
+              <input
+                type="number"
+                value={formData.allocated_paid_leaves ?? 18}
+                onChange={(e) => setFormData({ ...formData, allocated_paid_leaves: Number(e.target.value) })}
                 className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0E1626] border border-slate-200 dark:border-[#223147] rounded-lg text-slate-800 dark:text-slate-200 focus:outline-none"
               />
             </div>
@@ -811,7 +824,7 @@ export default function Employees({ onShowToast }) {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-slate-400 mb-1">Standard Hours / Day</label>
                 <input
@@ -827,6 +840,15 @@ export default function Employees({ onShowToast }) {
                   type="number"
                   value={editingEmployee.overtime_rate || 25}
                   onChange={(e) => setEditingEmployee({ ...editingEmployee, overtime_rate: Number(e.target.value) })}
+                  className="w-full p-2 bg-slate-50 dark:bg-[#0E1626] border border-slate-200 dark:border-[#223147] rounded-lg text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-400 mb-1">Paid Leaves (Year)</label>
+                <input
+                  type="number"
+                  value={editingEmployee.allocated_paid_leaves ?? 18}
+                  onChange={(e) => setEditingEmployee({ ...editingEmployee, allocated_paid_leaves: Number(e.target.value) })}
                   className="w-full p-2 bg-slate-50 dark:bg-[#0E1626] border border-slate-200 dark:border-[#223147] rounded-lg text-slate-900 dark:text-white"
                 />
               </div>

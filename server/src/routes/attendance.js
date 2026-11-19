@@ -231,10 +231,6 @@ router.get('/auto-config', (req, res) => {
       office_longitude: 77.1685,
       geofence_radius_meters: 150,
       allow_geofencing: true,
-      allow_face_recognition: true,
-      require_liveness: true,
-      allow_wifi_auto_punch: true,
-      authorized_wifi_ssids: ['Zyrolix-Office-WiFi', 'Zyrolix-Secure-5G', 'WorkTrack-Office-WiFi'],
       auto_shift_clockin_enabled: true
     };
     res.json({ success: true, data: config });
@@ -275,12 +271,10 @@ router.post('/auto-punch', async (req, res) => {
     const {
       employee_id,
       action = 'auto', // 'check-in' | 'check-out' | 'auto'
-      punch_method = 'geofence', // 'geofence' | 'face_recognition' | 'office_wifi' | 'auto_shift'
+      punch_method = 'geofence', // 'geofence' | 'auto_shift'
       latitude,
       longitude,
       distance_meters,
-      wifi_ssid,
-      face_confidence,
       notes
     } = req.body;
 
@@ -372,11 +366,6 @@ router.post('/auto-punch', async (req, res) => {
     let punchLocation = `📍 ${officeName} (${verifiedDist}m inside perimeter)`;
     if (punch_method === 'geofence') {
       punchLocation = `📍 ${officeName} (${verifiedDist}m GPS verified)`;
-    } else if (punch_method === 'face_recognition') {
-      const conf = face_confidence ? `${(face_confidence * 100).toFixed(1)}%` : '99.4%';
-      punchLocation = `🤳 AI Face Scan at ${officeName} (${conf} match, ${verifiedDist}m)`;
-    } else if (punch_method === 'office_wifi') {
-      punchLocation = `📶 ${officeName} Wi-Fi (${wifi_ssid || 'Office-Secure-5G'})`;
     } else if (punch_method === 'auto_shift') {
       punchLocation = `⚡ Smart Shift Auto-Scheduler (${officeName})`;
     }
@@ -393,7 +382,7 @@ router.post('/auto-punch', async (req, res) => {
       punch_method,
       punch_location: punchLocation,
       device_info: `Touchless Web Sensor (${punch_method})`,
-      face_verified: punch_method === 'face_recognition',
+      face_verified: false,
       verified_company_location: true,
       notes: notes || `Verified on-site at ${officeName} (${officeAddress})`
     });

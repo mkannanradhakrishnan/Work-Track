@@ -514,9 +514,7 @@ router.post('/auto-punch', (req, res) => {
       punch_method = 'geofence',
       latitude,
       longitude,
-      distance_meters,
-      wifi_ssid,
-      face_confidence
+      distance_meters
     } = req.body;
 
     if (!employee_id) return res.status(400).json({ success: false, error: 'employee_id required' });
@@ -602,11 +600,6 @@ router.post('/auto-punch', (req, res) => {
     let punchLocation = `📍 ${officeName} (${verifiedDist}m inside perimeter)`;
     if (punch_method === 'geofence') {
       punchLocation = `📍 ${officeName} (${verifiedDist}m GPS verified)`;
-    } else if (punch_method === 'face_recognition') {
-      const conf = face_confidence ? `${(face_confidence * 100).toFixed(1)}%` : '99.4%';
-      punchLocation = `🤳 AI Face Scan at ${officeName} (${conf} match, ${verifiedDist}m)`;
-    } else if (punch_method === 'office_wifi') {
-      punchLocation = `📶 ${officeName} Wi-Fi (${wifi_ssid || 'Office-Secure-5G'})`;
     }
 
     const record = {
@@ -625,7 +618,7 @@ router.post('/auto-punch', (req, res) => {
       punch_method,
       punch_location: punchLocation,
       device_info: `Touchless Web Sensor (${punch_method})`,
-      face_verified: punch_method === 'face_recognition',
+      face_verified: false,
       verified_company_location: true,
       notes: `Verified at ${officeName} (${officeAddress})`
     };

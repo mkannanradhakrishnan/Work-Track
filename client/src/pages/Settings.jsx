@@ -13,8 +13,6 @@ import {
   User,
   Edit3,
   MapPin,
-  Camera,
-  Wifi,
   Zap,
   Building2,
   LocateFixed
