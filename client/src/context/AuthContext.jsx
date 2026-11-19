@@ -60,22 +60,6 @@ export function AuthProvider({ children }) {
 
   // User state
   const [currentUser, setCurrentUser] = useState(() => {
-    if (window.location.search.includes('direct=true') || window.location.hash.includes('direct')) {
-      const defaultAdmin = {
-        role: 'admin',
-        id: 'admin-01',
-        name: 'HR & Workspace Admin',
-        email: 'admin@worktrack.co',
-        title: 'HR & Operations Director',
-        access_level: 'Super Admin',
-        department: 'Executive Administration'
-      };
-      try {
-        localStorage.setItem('worktrack_user', JSON.stringify(defaultAdmin));
-      } catch (e) {}
-      return defaultAdmin;
-    }
-
     if (window.location.pathname === '/login') {
       try {
         localStorage.removeItem('worktrack_user');

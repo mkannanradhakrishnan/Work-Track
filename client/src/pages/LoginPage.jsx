@@ -8,16 +8,13 @@ import {
   Lock,
   ArrowRight,
   AlertCircle,
-  Sparkles,
   Mail,
   Edit3,
   BadgeCheck,
   CheckCircle2,
   Info,
-  UserPlus,
   KeyRound,
   Check,
-  X,
   Phone,
   Briefcase,
   Building2,
@@ -39,7 +36,6 @@ export default function LoginPage({ onShowToast }) {
   const {
     loginAsAdmin,
     loginAsEmployee,
-    addEmployer,
     adminProfile,
     updateAdminProfile,
     companies,
@@ -49,7 +45,7 @@ export default function LoginPage({ onShowToast }) {
   } = useAuth();
 
   const [mainTab, setMainTab] = useState('employee'); // 'employee' | 'admin' | 'create_company'
-  const [adminSubTab, setAdminSubTab] = useState('signin'); // 'signin' | 'add_employer' | 'rename'
+  const [adminSubTab, setAdminSubTab] = useState('signin'); // 'signin' | 'rename'
   const [showCompanyDropdown, setShowCompanyDropdown] = useState(false);
 
   // Employee Login form state
@@ -61,17 +57,6 @@ export default function LoginPage({ onShowToast }) {
 
   // Existing Employers list
   const [existingEmployers, setExistingEmployers] = useState([]);
-
-  // Add Employer with Access Levels Form State
-  const [employerForm, setEmployerForm] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    title: 'Operations Director',
-    access_level: 'Super Admin',
-    password: '••••••••'
-  });
-  const [employerLoading, setEmployerLoading] = useState(false);
 
   // Admin Custom / Rename state
   const [adminForm, setAdminForm] = useState({
@@ -251,14 +236,14 @@ export default function LoginPage({ onShowToast }) {
     setLoading(false);
   };
 
-  // Handle Admin Quick Login (Direct Access)
-  const handleAdminQuickLogin = () => {
+  // Handle Admin Sign In
+  const handleAdminLogin = () => {
     loginAsAdmin({
       ...adminProfile,
       company_id: activeCompany?.id,
       company_name: activeCompany?.name
     });
-    onShowToast?.(`Direct Access: Welcome to WorkTrack Dashboard!`);
+    onShowToast?.(`Welcome back, ${adminProfile?.name || 'Administrator'}!`);
   };
 
   // Forgot Password: Step 1 Request OTP
@@ -363,30 +348,6 @@ export default function LoginPage({ onShowToast }) {
     setConfirmPassword('');
   };
 
-  // Handle Add Employer Submit
-  const handleAddEmployerSubmit = async (e) => {
-    e.preventDefault();
-    if (!employerForm.name.trim() || !employerForm.email.trim()) {
-      setError('Please provide the Employer Full Name and Work Email.');
-      return;
-    }
-    setEmployerLoading(true);
-    setError('');
-
-    try {
-      const newEmp = await addEmployer({
-        ...employerForm,
-        company_id: activeCompany?.id,
-        company_name: activeCompany?.name
-      });
-      onShowToast?.(`Employer ${newEmp.name} registered with ${newEmp.access_level} access!`);
-    } catch (err) {
-      setError(err.message || 'Error creating employer account.');
-    } finally {
-      setEmployerLoading(false);
-    }
-  };
-
   // Handle Rename Admin Submit
   const handleRenameAdminSubmit = async (e) => {
     e.preventDefault();
@@ -459,60 +420,6 @@ export default function LoginPage({ onShowToast }) {
       setError(err.message || 'Error creating company portal. Please check inputs.');
     } finally {
       setCompanyLoading(false);
-    }
-  };
-
-  // Modules permission matrix based on access level
-  const getAccessMatrix = (level) => {
-    switch (level) {
-      case 'Super Admin':
-        return [
-          { module: 'Dashboard & Analytics', allowed: true },
-          { module: 'Employee Directory', allowed: true },
-          { module: 'Attendance & Late Entry', allowed: true },
-          { module: 'Shift Scheduling', allowed: true },
-          { module: 'Overtime Approvals', allowed: true },
-          { module: 'Payroll & PDF Payslips', allowed: true },
-          { module: 'Leave Management', allowed: true },
-          { module: 'SMS Notification Center', allowed: true },
-          { module: 'Company Settings', allowed: true }
-        ];
-      case 'HR Manager':
-        return [
-          { module: 'Dashboard & Analytics', allowed: true },
-          { module: 'Employee Directory', allowed: true },
-          { module: 'Attendance & Late Entry', allowed: true },
-          { module: 'Shift Scheduling', allowed: true },
-          { module: 'Leave Management', allowed: true },
-          { module: 'SMS Notification Center', allowed: true },
-          { module: 'Overtime Approvals', allowed: false },
-          { module: 'Payroll & PDF Payslips', allowed: false },
-          { module: 'Company Settings', allowed: false }
-        ];
-      case 'Payroll & Finance Head':
-        return [
-          { module: 'Dashboard & Analytics', allowed: true },
-          { module: 'Payroll & PDF Payslips', allowed: true },
-          { module: 'Overtime Approvals', allowed: true },
-          { module: 'Financial Reports', allowed: true },
-          { module: 'Employee Directory', allowed: false },
-          { module: 'Shift Scheduling', allowed: false },
-          { module: 'SMS Notifications', allowed: false },
-          { module: 'Company Settings', allowed: true }
-        ];
-      case 'Shift Supervisor':
-        return [
-          { module: 'Dashboard & Analytics', allowed: true },
-          { module: 'Attendance & Late Entry', allowed: true },
-          { module: 'Shift Scheduling', allowed: true },
-          { module: 'Reports & Analytics', allowed: true },
-          { module: 'Employee Directory', allowed: false },
-          { module: 'Payroll & Payslips', allowed: false },
-          { module: 'SMS Notifications', allowed: false },
-          { module: 'Company Settings', allowed: false }
-        ];
-      default:
-        return [];
     }
   };
 
@@ -601,16 +508,7 @@ export default function LoginPage({ onShowToast }) {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleAdminQuickLogin}
-              className="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-400 hover:text-white border border-emerald-500/30 text-[11px] font-bold flex items-center gap-1 transition-all shadow-sm"
-              title="Bypass login and open Admin Dashboard directly"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Open Directly</span>
-            </button>
-            <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">
+            <span className="text-[10px] text-slate-400 font-medium">
               Multi-Tenant IAM
             </span>
           </div>
@@ -722,19 +620,6 @@ export default function LoginPage({ onShowToast }) {
                   {loading ? 'Authenticating...' : `Sign In (Authentication Only)`}
                   <ArrowRight className="w-4 h-4" />
                 </button>
-
-                {/* Direct Bypass Access */}
-                <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs">
-                  <span className="text-slate-400 text-[11px]">Need to access without login?</span>
-                  <button
-                    type="button"
-                    onClick={handleAdminQuickLogin}
-                    className="text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 text-[11px] underline underline-offset-2 transition-colors"
-                  >
-                    <Sparkles className="w-3 h-3" />
-                    Open Dashboard Directly
-                  </button>
-                </div>
               </form>
 
               {/* Security Policy Notice - No Punching on Login Page */}
@@ -765,18 +650,6 @@ export default function LoginPage({ onShowToast }) {
                   }`}
                 >
                   Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setAdminSubTab('add_employer'); setError(''); }}
-                  className={`flex-1 py-1.5 rounded-lg transition-colors flex items-center justify-center gap-1 ${
-                    adminSubTab === 'add_employer'
-                      ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <UserPlus className="w-3.5 h-3.5" />
-                  + Add Employer
                 </button>
                 <button
                   type="button"
@@ -853,10 +726,10 @@ export default function LoginPage({ onShowToast }) {
 
                   <button
                     type="button"
-                    onClick={handleAdminQuickLogin}
+                    onClick={handleAdminLogin}
                     className="w-full py-2.5 px-4 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-purple-600/30"
                   >
-                    Enter Dashboard as {adminProfile?.name?.split(' ')[0] || 'Admin'} ({activeCompany?.code || 'ACME'})
+                    Sign In as {adminProfile?.name?.split(' ')[0] || 'Admin'} ({activeCompany?.code || 'ACME'})
                     <ArrowRight className="w-4 h-4" />
                   </button>
 
