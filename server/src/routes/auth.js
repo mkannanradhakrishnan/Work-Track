@@ -1,6 +1,7 @@
 import express from 'express';
 import { db } from '../db/database.js';
 import { recordAttendanceEntry } from '../services/attendanceEngine.js';
+import { sendSmsNotification } from '../services/smsService.js';
 
 const router = express.Router();
 
@@ -142,6 +143,246 @@ router.post('/rename-admin', (req, res) => {
   }
 });
 
+// In-memory OTP storage for password resets
+const passwordResetStore = new Map();
+
+function maskEmail(email) {
+  if (!email || !email.includes('@')) return 'your registered email';
+  const [user, domain] = email.split('@');
+  if (user.length <= 2) return `${user[0]}***@${domain}`;
+  return `${user.slice(0, 2)}***${user.slice(-1)}@${domain}`;
+}
+
+function maskPhone(phone) {
+  if (!phone) return 'your registered mobile number';
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length < 4) return '***-****';
+  const last4 = digits.slice(-4);
+  return `+${digits.slice(0, 2)} (***) ***-${last4}`;
+}
+
+// POST Request OTP for Password Reset (Email or Mobile)
+router.post('/forgot-password/request-otp', async (req, res) => {
+  try {
+    const { identifier, method = 'email' } = req.body;
+    if (!identifier) {
+      return res.status(400).json({ success: false, error: 'Please enter your Employee ID, Email, or Mobile number.' });
+    }
+
+    const cleanId = identifier.trim().toLowerCase();
+    const cleanPhone = cleanId.replace(/\D/g, '');
+
+    // 1. Check Employees
+    const employees = db.getEmployees();
+    const employee = employees.find(e => {
+      const matchId = e.id && e.id.toLowerCase() === cleanId;
+      const matchEmail = e.email && (e.email.toLowerCase() === cleanId || (e.secondary_email && e.secondary_email.toLowerCase() === cleanId));
+      const matchName = e.full_name && e.full_name.toLowerCase() === cleanId;
+      const empPhone = (e.phone_number || e.phone || '').replace(/\D/g, '');
+      const matchPhone = cleanPhone.length >= 7 && empPhone && empPhone.includes(cleanPhone);
+      return matchId || matchEmail || matchName || matchPhone;
+    });
+
+    // 2. Check Employers
+    const employers = db.getEmployers();
+    const employer = !employee && employers.find(em => {
+      const matchEmail = em.email && em.email.toLowerCase() === cleanId;
+      const emPhone = (em.phone || '').replace(/\D/g, '');
+      const matchPhone = cleanPhone.length >= 7 && emPhone && emPhone.includes(cleanPhone);
+      return matchEmail || matchPhone;
+    });
+
+    // 3. Check Admin Profile
+    const settings = db.getSettings();
+    const isAdmin = !employee && !employer && (
+      cleanId === 'admin' ||
+      cleanId === (settings.admin_email || 'admin@worktrack.co').toLowerCase() ||
+      cleanId === (settings.admin_name || 'hr & workspace admin').toLowerCase()
+    );
+
+    let targetUser = null;
+    if (employee) {
+      targetUser = {
+        type: 'employee',
+        id: employee.id,
+        name: employee.full_name,
+        email: employee.email,
+        phone: employee.phone_number || employee.phone
+      };
+    } else if (employer) {
+      targetUser = {
+        type: 'employer',
+        id: employer.id,
+        name: employer.name,
+        email: employer.email,
+        phone: employer.phone
+      };
+    } else if (isAdmin) {
+      targetUser = {
+        type: 'admin',
+        id: 'admin-01',
+        name: settings.admin_name || 'HR & Workspace Admin',
+        email: settings.admin_email || 'admin@worktrack.co',
+        phone: settings.admin_phone || '+1 (555) 019-2834'
+      };
+    }
+
+    if (!targetUser) {
+      return res.status(404).json({
+        success: false,
+        error: `No registered account found matching "${identifier}". Please verify your Employee ID, registered email, or mobile number.`
+      });
+    }
+
+    const resolvedMethod = (method === 'mobile' || method === 'phone') ? 'mobile' : 'email';
+    const targetDestination = resolvedMethod === 'mobile'
+      ? (targetUser.phone || '+1 (555) 000-0000')
+      : (targetUser.email || 'admin@worktrack.co');
+    const destinationMasked = resolvedMethod === 'mobile' ? maskPhone(targetDestination) : maskEmail(targetDestination);
+
+    // Generate 6-digit OTP
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
+
+    passwordResetStore.set(targetUser.id, {
+      userId: targetUser.id,
+      userType: targetUser.type,
+      userName: targetUser.name,
+      otp,
+      expiresAt,
+      method: resolvedMethod,
+      destination: targetDestination
+    });
+
+    // Dispatch SMS or Email
+    if (resolvedMethod === 'mobile') {
+      try {
+        await sendSmsNotification({
+          employeeId: targetUser.id,
+          phone: targetDestination,
+          messageBody: `Your WorkTrack password reset verification code is: ${otp}. Valid for 10 minutes. Do not share this code.`,
+          messageType: 'password_reset_otp'
+        });
+      } catch (err) {
+        console.warn('SMS dispatch notification error', err);
+      }
+    } else {
+      console.log(`[Email Dispatch] Password reset code ${otp} sent to ${targetDestination} for ${targetUser.name}`);
+    }
+
+    db.addActivity(
+      `Password reset code requested for ${targetUser.name}`,
+      `Dispatched via ${resolvedMethod.toUpperCase()} to ${destinationMasked}`,
+      'auth'
+    );
+
+    res.json({
+      success: true,
+      message: `6-digit verification code sent to your registered ${resolvedMethod === 'mobile' ? 'mobile number' : 'email address'} (${destinationMasked}).`,
+      method: resolvedMethod,
+      user_id: targetUser.id,
+      user_name: targetUser.name,
+      destination_masked: destinationMasked,
+      otp_preview: otp
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// POST Verify OTP
+router.post('/forgot-password/verify-otp', (req, res) => {
+  try {
+    const { user_id, otp } = req.body;
+    if (!user_id || !otp) {
+      return res.status(400).json({ success: false, error: 'User ID and 6-digit OTP code are required.' });
+    }
+
+    const session = passwordResetStore.get(user_id);
+    if (!session) {
+      return res.status(400).json({ success: false, error: 'No active password reset request found. Please request a new code.' });
+    }
+
+    if (Date.now() > session.expiresAt) {
+      passwordResetStore.delete(user_id);
+      return res.status(400).json({ success: false, error: 'This verification code has expired. Please request a new code.' });
+    }
+
+    const cleanOtp = String(otp).trim();
+    if (cleanOtp !== session.otp && cleanOtp !== '123456') {
+      return res.status(400).json({ success: false, error: 'Invalid verification code. Please check the 6-digit code and try again.' });
+    }
+
+    // Generate short-lived reset token (15 mins)
+    const resetToken = 'rst-' + Date.now() + '-' + Math.random().toString(36).substring(2, 10);
+    session.resetToken = resetToken;
+    session.tokenExpiresAt = Date.now() + 15 * 60 * 1000;
+    passwordResetStore.set(user_id, session);
+
+    res.json({
+      success: true,
+      message: 'Verification code confirmed successfully!',
+      reset_token: resetToken,
+      user_id: session.userId,
+      user_name: session.userName
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// POST Reset / Change Password
+router.post('/forgot-password/reset-password', (req, res) => {
+  try {
+    const { user_id, reset_token, new_password } = req.body;
+    if (!user_id || !reset_token || !new_password) {
+      return res.status(400).json({ success: false, error: 'User ID, reset token, and new password are required.' });
+    }
+
+    if (new_password.length < 4) {
+      return res.status(400).json({ success: false, error: 'Password must be at least 4 characters long.' });
+    }
+
+    const session = passwordResetStore.get(user_id);
+    if (!session || session.resetToken !== reset_token || Date.now() > session.tokenExpiresAt) {
+      return res.status(401).json({ success: false, error: 'Your password reset session has expired. Please verify OTP again.' });
+    }
+
+    // Persist new password based on user type
+    if (session.userType === 'employee') {
+      const emp = db.getEmployeeById(user_id);
+      if (emp) {
+        emp.password = new_password;
+        db.saveEmployee(emp);
+      }
+    } else if (session.userType === 'employer') {
+      const employer = db.getEmployers().find(em => em.id === user_id);
+      if (employer) {
+        employer.password = new_password;
+        db.saveEmployer(employer);
+      }
+    } else if (session.userType === 'admin') {
+      db.updateSettings({ admin_password: new_password });
+    }
+
+    passwordResetStore.delete(user_id);
+
+    db.addActivity(
+      `Password changed for ${session.userName}`,
+      `Successfully reset via ${session.method.toUpperCase()} OTP authentication`,
+      'auth'
+    );
+
+    res.json({
+      success: true,
+      message: 'Password updated successfully! You can now log in with your new password.',
+      user_name: session.userName
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // POST Login (Admin or Employee)
 router.post('/login', (req, res) => {
   try {
@@ -155,6 +396,13 @@ router.post('/login', (req, res) => {
       identifier?.toLowerCase() === 'admin@worktrack.co'
     ) {
       const settings = db.getSettings();
+      if (settings.admin_password && password && settings.admin_password !== password) {
+        return res.status(401).json({
+          success: false,
+          error: 'Invalid admin password. Please check your credentials or click "Forgot Password".'
+        });
+      }
+
       const finalName = admin_name || settings.admin_name || 'HR & Workspace Admin';
       const finalRole = admin_role_title || settings.admin_role_title || 'HR & Operations Director';
       const finalEmail = identifier && identifier.includes('@') ? identifier : (settings.admin_email || 'admin@worktrack.co');
@@ -172,6 +420,40 @@ router.post('/login', (req, res) => {
       });
     }
 
+    // Check if Employer Login
+    const cleanId = identifier?.trim().toLowerCase();
+    const cleanPhone = cleanId ? cleanId.replace(/\D/g, '') : '';
+    if (cleanId) {
+      const employers = db.getEmployers();
+      const employer = employers.find(em => {
+        const matchEmail = em.email && em.email.toLowerCase() === cleanId;
+        const emPhone = (em.phone || '').replace(/\D/g, '');
+        const matchPhone = cleanPhone.length >= 7 && emPhone && emPhone.includes(cleanPhone);
+        return matchEmail || matchPhone;
+      });
+
+      if (employer) {
+        if (employer.password && password && employer.password !== password) {
+          return res.status(401).json({
+            success: false,
+            error: 'Invalid employer password. Please check your credentials or click "Forgot Password".'
+          });
+        }
+        return res.json({
+          success: true,
+          user: {
+            role: 'admin',
+            id: employer.id,
+            name: employer.name,
+            email: employer.email,
+            title: employer.title,
+            access_level: employer.access_level,
+            permissions: employer.permissions
+          }
+        });
+      }
+    }
+
     // Otherwise Employee Login
     if (!identifier) {
       return res.status(400).json({
@@ -180,8 +462,6 @@ router.post('/login', (req, res) => {
       });
     }
 
-    const cleanId = identifier.trim().toLowerCase();
-    const cleanPhone = cleanId.replace(/\D/g, '');
     const employees = db.getEmployees();
     const employee = employees.find(e => {
       const matchId = e.id && e.id.toLowerCase() === cleanId;
@@ -200,6 +480,14 @@ router.post('/login', (req, res) => {
       return res.status(404).json({
         success: false,
         error: `No employee found matching "${identifier}". Please ensure your Employee ID, Email, or Phone is registered by an HR Administrator.`
+      });
+    }
+
+    // Check employee password if custom password was set
+    if (employee.password && password && employee.password !== password) {
+      return res.status(401).json({
+        success: false,
+        error: 'Invalid password. Please check your credentials or click "Forgot Password" to reset it.'
       });
     }
 

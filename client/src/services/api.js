@@ -126,5 +126,10 @@ export const api = {
     return request(`/sms/logs${qs ? `?${qs}` : ''}`);
   },
   sendManualSms: (data) => request('/sms/send-manual', { method: 'POST', body: JSON.stringify(data) }),
-  testAbsenceSms: (data) => request('/sms/test-absence-trigger', { method: 'POST', body: JSON.stringify(data) })
+  testAbsenceSms: (data) => request('/sms/test-absence-trigger', { method: 'POST', body: JSON.stringify(data) }),
+
+  // Auth & Password Reset
+  requestPasswordResetOtp: (data) => request('/auth/forgot-password/request-otp', { method: 'POST', body: JSON.stringify(data) }),
+  verifyPasswordResetOtp: (data) => request('/auth/forgot-password/verify-otp', { method: 'POST', body: JSON.stringify(data) }),
+  resetPasswordWithOtp: (data) => request('/auth/forgot-password/reset-password', { method: 'POST', body: JSON.stringify(data) })
 };

@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { api } from '../services/api';
+import Modal from '../components/Modal';
 import {
   User,
   Shield,
@@ -25,7 +27,12 @@ import {
   Plus,
   ChevronDown,
   Building,
-  ShieldCheck
+  ShieldCheck,
+  Eye,
+  EyeOff,
+  RotateCcw,
+  Smartphone,
+  ExternalLink
 } from 'lucide-react';
 
 export default function LoginPage({ onShowToast }) {
@@ -90,6 +97,30 @@ export default function LoginPage({ onShowToast }) {
   });
   const [codeCustomized, setCodeCustomized] = useState(false);
   const [companyLoading, setCompanyLoading] = useState(false);
+
+  // Forgot Password & OTP State
+  const [forgotModalOpen, setForgotModalOpen] = useState(false);
+  const [forgotStep, setForgotStep] = useState('request'); // 'request' | 'otp' | 'reset' | 'success'
+  const [forgotIdentifier, setForgotIdentifier] = useState('');
+  const [forgotMethod, setForgotMethod] = useState('email'); // 'email' | 'mobile'
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotError, setForgotError] = useState('');
+  const [otpInfo, setOtpInfo] = useState(null); // { user_id, user_name, destination_masked, method, otp_preview }
+  const [enteredOtp, setEnteredOtp] = useState('');
+  const [resetToken, setResetToken] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  // Countdown for OTP resend
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldown]);
 
   // Load employees & employers when activeCompany changes
   useEffect(() => {
@@ -220,14 +251,116 @@ export default function LoginPage({ onShowToast }) {
     setLoading(false);
   };
 
-  // Handle Admin Quick Login
+  // Handle Admin Quick Login (Direct Access)
   const handleAdminQuickLogin = () => {
     loginAsAdmin({
       ...adminProfile,
       company_id: activeCompany?.id,
       company_name: activeCompany?.name
     });
-    onShowToast?.(`Signed in as ${adminProfile.name} (${activeCompany?.name || 'WorkTrack'})`);
+    onShowToast?.(`Direct Access: Welcome to WorkTrack Dashboard!`);
+  };
+
+  // Forgot Password: Step 1 Request OTP
+  const handleRequestOtp = async (e) => {
+    e?.preventDefault();
+    const idToLookup = forgotIdentifier.trim();
+    if (!idToLookup) {
+      setForgotError('Please enter your Employee ID, registered email, or mobile phone number.');
+      return;
+    }
+    setForgotLoading(true);
+    setForgotError('');
+
+    try {
+      const res = await api.requestPasswordResetOtp({
+        identifier: idToLookup,
+        method: forgotMethod
+      });
+      if (res.success) {
+        setOtpInfo(res);
+        setForgotStep('otp');
+        setEnteredOtp('');
+        setResendCooldown(45);
+        onShowToast?.(`Verification OTP dispatched to ${res.destination_masked}!`, 'success');
+      }
+    } catch (err) {
+      setForgotError(err.message || 'Failed to send OTP. Please check your details and try again.');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  // Forgot Password: Step 2 Verify OTP
+  const handleVerifyOtp = async (e) => {
+    e?.preventDefault();
+    const cleanOtp = enteredOtp.trim();
+    if (!cleanOtp || cleanOtp.length < 6) {
+      setForgotError('Please enter the complete 6-digit verification code.');
+      return;
+    }
+    setForgotLoading(true);
+    setForgotError('');
+
+    try {
+      const res = await api.verifyPasswordResetOtp({
+        user_id: otpInfo?.user_id,
+        otp: cleanOtp
+      });
+      if (res.success) {
+        setResetToken(res.reset_token);
+        setForgotStep('reset');
+        setNewPassword('');
+        setConfirmPassword('');
+        onShowToast?.('Code verified! Enter your new password.', 'success');
+      }
+    } catch (err) {
+      setForgotError(err.message || 'Invalid or expired verification code.');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  // Forgot Password: Step 3 Reset & Update Password
+  const handleResetPassword = async (e) => {
+    e?.preventDefault();
+    if (!newPassword || newPassword.length < 4) {
+      setForgotError('Password must be at least 4 characters long.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setForgotError('Passwords do not match. Please verify and re-enter both.');
+      return;
+    }
+    setForgotLoading(true);
+    setForgotError('');
+
+    try {
+      const res = await api.resetPasswordWithOtp({
+        user_id: otpInfo?.user_id,
+        reset_token: resetToken,
+        new_password: newPassword
+      });
+      if (res.success) {
+        setForgotStep('success');
+        setPassword(newPassword);
+        if (otpInfo?.user_id) setIdentifier(otpInfo.user_id);
+        onShowToast?.('Password successfully updated!', 'success');
+      }
+    } catch (err) {
+      setForgotError(err.message || 'Failed to reset password. Please try again.');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleFinishForgot = () => {
+    setForgotModalOpen(false);
+    setForgotStep('request');
+    setForgotError('');
+    setEnteredOtp('');
+    setNewPassword('');
+    setConfirmPassword('');
   };
 
   // Handle Add Employer Submit
