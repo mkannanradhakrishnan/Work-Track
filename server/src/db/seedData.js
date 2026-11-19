@@ -39,6 +39,7 @@ export const defaultSettings = {
   sms_auto_notify_shift_reminder: true,
   sms_shift_reminder_template: 'Dear {employee_name}, your shift {shift_name} is scheduled at {start_time}. Please log in to WorkTrack to punch your attendance. – {company_name}',
   sms_shift_checkout_reminder_template: 'Dear {employee_name}, your shift {shift_name} ends at {end_time}. Please log in to WorkTrack to punch check-out. – {company_name}',
+  default_paid_leaves_per_year: 18,
   theme_preference: 'dark'
 };
 
@@ -408,6 +409,7 @@ export function generateFullEmployeeList() {
       standard_hours: 8,
       overtime_rate: otRate,
       assigned_shift_id: shiftId,
+      allocated_paid_leaves: 18,
       status: status
     });
   }

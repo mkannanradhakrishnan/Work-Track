@@ -238,6 +238,26 @@ export const db = {
     saveDatabase();
     return leave;
   },
+  getEmployeeLeaveBalance: (employeeId) => {
+    const data = loadDatabase();
+    const emp = data.employees?.find(e => e.id === employeeId);
+    const settings = data.settings || {};
+    const allocated = Number(emp?.allocated_paid_leaves ?? settings.default_paid_leaves_per_year ?? 18);
+
+    const approvedPaidLeaves = (data.leaves || []).filter(l =>
+      l.employee_id === employeeId &&
+      (l.is_paid !== false) &&
+      l.status === 'Approved'
+    );
+    const used = approvedPaidLeaves.reduce((sum, l) => sum + (Number(l.days_count) || 1), 0);
+    const remaining = Math.max(0, allocated - used);
+
+    return {
+      allocated,
+      used,
+      remaining
+    };
+  },
 
   // Payroll
   getPayroll: () => loadDatabase().payroll,

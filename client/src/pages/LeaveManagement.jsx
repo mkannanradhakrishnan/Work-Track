@@ -8,7 +8,10 @@ import {
   Calendar,
   ArrowRight,
   Palmtree,
-  UserCheck
+  UserCheck,
+  Sliders,
+  Sparkles,
+  Clock
 } from 'lucide-react';
 import { api } from '../services/api';
 import StatCard from '../components/StatCard';
@@ -23,6 +26,7 @@ export default function LeaveManagement({ onShowToast, onBadgeUpdate }) {
     approvedDays: 28,
     declinedCount: 2
   });
+  const [employeeBalances, setEmployeeBalances] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -35,6 +39,12 @@ export default function LeaveManagement({ onShowToast, onBadgeUpdate }) {
   // Modals & Application Form
   const [applyModalOpen, setApplyModalOpen] = useState(false);
   const [selectedLeaveDetail, setSelectedLeaveDetail] = useState(null);
+  const [allocateModalOpen, setAllocateModalOpen] = useState(false);
+  const [allocateForm, setAllocateForm] = useState({
+    employee_id: 'all',
+    allocated_paid_leaves: 18
+  });
+  const [allocatingLoading, setAllocatingLoading] = useState(false);
 
   const [form, setForm] = useState({
     employee_id: 'WT-002',
@@ -60,6 +70,7 @@ export default function LeaveManagement({ onShowToast, onBadgeUpdate }) {
       });
       if (res.success) {
         setLeaves(res.data);
+        if (res.employeeBalances) setEmployeeBalances(res.employeeBalances);
         if (res.stats) {
           setStats(res.stats);
           if (onBadgeUpdate) onBadgeUpdate(res.stats.pendingCount);
@@ -79,6 +90,26 @@ export default function LeaveManagement({ onShowToast, onBadgeUpdate }) {
       if (res.success) setEmployees(res.data);
     } catch (e) {
       console.error(e);
+    }
+  };
+
+  const handleAllocatePaidLeaves = async (e) => {
+    e.preventDefault();
+    setAllocatingLoading(true);
+    try {
+      const res = await api.allocatePaidLeaves(allocateForm);
+      if (res.success) {
+        if (onShowToast) onShowToast(res.message || 'Paid leave quota successfully updated!', 'success');
+        setAllocateModalOpen(false);
+        fetchLeaves();
+        fetchEmployees();
+      } else {
+        if (onShowToast) onShowToast(res.error || 'Failed to update leave quota', 'error');
+      }
+    } catch (err) {
+      if (onShowToast) onShowToast(err.message, 'error');
+    } finally {
+      setAllocatingLoading(false);
     }
   };
 
@@ -153,6 +184,15 @@ export default function LeaveManagement({ onShowToast, onBadgeUpdate }) {
             <option value="2026-10">October 2026</option>
             <option value="2026-09">September 2026</option>
           </select>
+
+          <button
+            onClick={() => setAllocateModalOpen(true)}
+            className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-[#223147] bg-white dark:bg-[#131C2E] hover:bg-slate-50 dark:hover:bg-[#162238] text-slate-700 dark:text-slate-200 shadow-sm transition-colors"
+            title="Configure and assign annual paid leave quotas for staff"
+          >
+            <Sliders className="w-3.5 h-3.5 text-blue-400" />
+            <span>Set Paid Leaves</span>
+          </button>
 
           <button
             onClick={() => setApplyModalOpen(true)}
@@ -253,6 +293,7 @@ export default function LeaveManagement({ onShowToast, onBadgeUpdate }) {
                 <th className="py-3 px-4">LEAVE TYPE</th>
                 <th className="py-3 px-4">DATES</th>
                 <th className="py-3 px-4">DAYS</th>
+                <th className="py-3 px-4">PAID LEAVE BALANCE</th>
                 <th className="py-3 px-4">REASON</th>
                 <th className="py-3 px-4">STATUS</th>
                 <th className="py-3 px-6 text-right">ACTION</th>
@@ -276,7 +317,14 @@ export default function LeaveManagement({ onShowToast, onBadgeUpdate }) {
 
                   {/* Leave Type */}
                   <td className="py-3.5 px-4 text-slate-800 dark:text-slate-200 font-medium">
-                    {l.leave_type}
+                    <div className="flex items-center gap-1.5">
+                      <span>{l.leave_type}</span>
+                      {l.is_paid && (
+                        <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold">
+                          Paid
+                        </span>
+                      )}
+                    </div>
                   </td>
 
                   {/* Dates */}
@@ -287,6 +335,25 @@ export default function LeaveManagement({ onShowToast, onBadgeUpdate }) {
                   {/* Days */}
                   <td className="py-3.5 px-4 font-semibold text-slate-800 dark:text-slate-200">
                     {l.days_count}
+                  </td>
+
+                  {/* Paid Leave Balance */}
+                  <td className="py-3.5 px-4">
+                    <div className="flex flex-col gap-0.5">
+                      <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-bold w-fit ${
+                        (l.remaining_paid_leaves ?? 15) > 5
+                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                          : (l.remaining_paid_leaves ?? 15) > 0
+                          ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                          : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                      }`}>
+                        <Palmtree className="w-3 h-3" />
+                        {l.remaining_paid_leaves ?? 15} Days Left
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        Used: {l.used_paid_leaves ?? 2} / Total: {l.allocated_paid_leaves ?? 18}
+                      </span>
+                    </div>
                   </td>
 
                   {/* Reason */}
@@ -400,85 +467,192 @@ export default function LeaveManagement({ onShowToast, onBadgeUpdate }) {
           title="Apply Leave for Employee"
           subtitle="Submit formal leave request for approval and payroll tracking"
         >
-          <form onSubmit={handleApplyLeave} className="space-y-4 text-xs">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-slate-400 mb-1">Employee</label>
-                <select
-                  value={form.employee_id}
-                  onChange={(e) => setForm({ ...form, employee_id: e.target.value })}
-                  className="w-full p-2 bg-slate-50 dark:bg-[#0E1626] border border-slate-200 dark:border-[#223147] rounded-lg text-slate-900 dark:text-white"
-                >
-                  {employees.map((e) => (
+          {(() => {
+            const selectedEmpBalance = employeeBalances.find(b => b.id === form.employee_id) || { allocated: 18, used: 2, remaining: 16 };
+            const startD = new Date(form.start_date);
+            const endD = new Date(form.end_date);
+            const requestedDays = !isNaN(startD) && !isNaN(endD)
+              ? Math.max(1, Math.ceil(Math.abs(endD - startD) / (1000 * 60 * 60 * 24)) + 1)
+              : 1;
+            const remainingAfter = form.leave_type !== 'Unpaid leave'
+              ? Math.max(0, selectedEmpBalance.remaining - requestedDays)
+              : selectedEmpBalance.remaining;
+
+            return (
+              <form onSubmit={handleApplyLeave} className="space-y-4 text-xs">
+                {/* Live Leave Balance Preview Pill */}
+                <div className="p-3.5 rounded-xl bg-gradient-to-r from-blue-900/20 to-indigo-900/20 border border-blue-500/30 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center text-blue-400">
+                      <Palmtree className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Current Leave Quota</span>
+                      <span className="font-bold text-white text-xs">
+                        {selectedEmpBalance.remaining} Days Remaining <span className="text-slate-400 font-normal">({selectedEmpBalance.used} used of {selectedEmpBalance.allocated})</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">After This Leave</span>
+                    <span className={`font-bold text-xs ${remainingAfter > 3 ? 'text-emerald-400' : 'text-amber-400'}`}>
+                      {remainingAfter} Days Left (-{form.leave_type !== 'Unpaid leave' ? requestedDays : 0}d)
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-slate-400 mb-1">Employee</label>
+                    <select
+                      value={form.employee_id}
+                      onChange={(e) => setForm({ ...form, employee_id: e.target.value })}
+                      className="w-full p-2 bg-slate-50 dark:bg-[#0E1626] border border-slate-200 dark:border-[#223147] rounded-lg text-slate-900 dark:text-white"
+                    >
+                      {employees.map((e) => (
+                        <option key={e.id} value={e.id}>
+                          {e.full_name} ({e.id} - {e.department})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-400 mb-1">Leave Type</label>
+                    <select
+                      value={form.leave_type}
+                      onChange={(e) => setForm({ ...form, leave_type: e.target.value })}
+                      className="w-full p-2 bg-slate-50 dark:bg-[#0E1626] border border-slate-200 dark:border-[#223147] rounded-lg text-slate-900 dark:text-white"
+                    >
+                      <option value="Annual leave">Annual leave (Paid)</option>
+                      <option value="Sick leave">Sick leave (Paid)</option>
+                      <option value="Casual leave">Casual leave (Paid)</option>
+                      <option value="Unpaid leave">Unpaid leave (Salary deduction applies)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-slate-400 mb-1">Start Date</label>
+                    <input
+                      type="date"
+                      value={form.start_date}
+                      onChange={(e) => setForm({ ...form, start_date: e.target.value })}
+                      className="w-full p-2 bg-slate-50 dark:bg-[#0E1626] border border-slate-200 dark:border-[#223147] rounded-lg text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-400 mb-1">End Date</label>
+                    <input
+                      type="date"
+                      value={form.end_date}
+                      onChange={(e) => setForm({ ...form, end_date: e.target.value })}
+                      className="w-full p-2 bg-slate-50 dark:bg-[#0E1626] border border-slate-200 dark:border-[#223147] rounded-lg text-slate-900 dark:text-white"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-slate-400 mb-1">Reason for Leave *</label>
+                  <textarea
+                    rows={3}
+                    placeholder="Medical appointment, family commitment, planned travel..."
+                    value={form.reason}
+                    onChange={(e) => setForm({ ...form, reason: e.target.value })}
+                    required
+                    className="w-full p-2 bg-slate-50 dark:bg-[#0E1626] border border-slate-200 dark:border-[#223147] rounded-lg text-slate-900 dark:text-white"
+                  ></textarea>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setApplyModalOpen(false)}
+                    className="px-4 py-2 border rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold"
+                  >
+                    Submit Leave Application
+                  </button>
+                </div>
+              </form>
+            );
+          })()}
+        </Modal>
+      )}
+
+      {/* Allocate Paid Leaves Modal */}
+      {allocateModalOpen && (
+        <Modal
+          isOpen={allocateModalOpen}
+          onClose={() => setAllocateModalOpen(false)}
+          title="Configure Employee Paid Leaves"
+          subtitle="Set annual paid leave quotas and monitor remaining leave balances"
+        >
+          <form onSubmit={handleAllocatePaidLeaves} className="space-y-4 text-xs">
+            <div>
+              <label className="block text-slate-400 mb-1">Target Employee *</label>
+              <select
+                value={allocateForm.employee_id}
+                onChange={(e) => {
+                  const empId = e.target.value;
+                  const curBal = employeeBalances.find(b => b.id === empId);
+                  setAllocateForm({
+                    ...allocateForm,
+                    employee_id: empId,
+                    allocated_paid_leaves: curBal ? curBal.allocated : 18
+                  });
+                }}
+                className="w-full p-2 bg-slate-50 dark:bg-[#0E1626] border border-slate-200 dark:border-[#223147] rounded-lg text-slate-900 dark:text-white"
+              >
+                <option value="all">🌟 All Employees (Company-wide Policy)</option>
+                {employees.map((e) => {
+                  const bal = employeeBalances.find(b => b.id === e.id);
+                  return (
                     <option key={e.id} value={e.id}>
-                      {e.full_name} ({e.id} - {e.department})
+                      {e.full_name} ({e.id}) — Quota: {bal?.allocated ?? 18}d (Left: {bal?.remaining ?? 15}d)
                     </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-slate-400 mb-1">Leave Type</label>
-                <select
-                  value={form.leave_type}
-                  onChange={(e) => setForm({ ...form, leave_type: e.target.value })}
-                  className="w-full p-2 bg-slate-50 dark:bg-[#0E1626] border border-slate-200 dark:border-[#223147] rounded-lg text-slate-900 dark:text-white"
-                >
-                  <option value="Annual leave">Annual leave (Paid)</option>
-                  <option value="Sick leave">Sick leave (Paid)</option>
-                  <option value="Casual leave">Casual leave (Paid)</option>
-                  <option value="Unpaid leave">Unpaid leave (Salary deduction applies)</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-slate-400 mb-1">Start Date</label>
-                <input
-                  type="date"
-                  value={form.start_date}
-                  onChange={(e) => setForm({ ...form, start_date: e.target.value })}
-                  className="w-full p-2 bg-slate-50 dark:bg-[#0E1626] border border-slate-200 dark:border-[#223147] rounded-lg text-slate-900 dark:text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-400 mb-1">End Date</label>
-                <input
-                  type="date"
-                  value={form.end_date}
-                  onChange={(e) => setForm({ ...form, end_date: e.target.value })}
-                  className="w-full p-2 bg-slate-50 dark:bg-[#0E1626] border border-slate-200 dark:border-[#223147] rounded-lg text-slate-900 dark:text-white"
-                />
-              </div>
+                  );
+                })}
+              </select>
             </div>
 
             <div>
-              <label className="block text-slate-400 mb-1">Reason for Leave *</label>
-              <textarea
-                rows={3}
-                placeholder="Medical appointment, family commitment, planned travel..."
-                value={form.reason}
-                onChange={(e) => setForm({ ...form, reason: e.target.value })}
+              <label className="block text-slate-400 mb-1">Number of Paid Leaves (Annual Quota) *</label>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={allocateForm.allocated_paid_leaves}
+                onChange={(e) => setAllocateForm({ ...allocateForm, allocated_paid_leaves: Number(e.target.value) })}
                 required
-                className="w-full p-2 bg-slate-50 dark:bg-[#0E1626] border border-slate-200 dark:border-[#223147] rounded-lg text-slate-900 dark:text-white"
-              ></textarea>
+                className="w-full p-2 bg-slate-50 dark:bg-[#0E1626] border border-slate-200 dark:border-[#223147] rounded-lg text-slate-900 dark:text-white font-mono"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">
+                Standard corporate policies typically allocate 18 to 24 paid leave days per year.
+              </p>
             </div>
 
             <div className="flex justify-end gap-2 pt-4">
               <button
                 type="button"
-                onClick={() => setApplyModalOpen(false)}
+                onClick={() => setAllocateModalOpen(false)}
                 className="px-4 py-2 border rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold"
+                disabled={allocatingLoading}
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold disabled:opacity-50"
               >
-                Submit Leave Application
+                {allocatingLoading ? 'Saving...' : 'Save Paid Leave Quota'}
               </button>
             </div>
           </form>
@@ -508,8 +682,10 @@ export default function LeaveManagement({ onShowToast, onBadgeUpdate }) {
                 <p className="font-semibold text-slate-900 dark:text-white mt-1">{selectedLeaveDetail.start_date} to {selectedLeaveDetail.end_date}</p>
               </div>
               <div>
-                <span className="text-slate-400">Approval Status</span>
-                <p className="font-semibold text-emerald-400 mt-1">{selectedLeaveDetail.status}</p>
+                <span className="text-slate-400">Remaining Paid Leave</span>
+                <p className="font-semibold text-emerald-400 mt-1">
+                  {selectedLeaveDetail.remaining_paid_leaves !== undefined ? `${selectedLeaveDetail.remaining_paid_leaves} days left` : '15 days left'}
+                </p>
               </div>
             </div>
 

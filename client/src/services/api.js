@@ -87,6 +87,8 @@ export const api = {
   },
   applyLeave: (data) => request('/leaves', { method: 'POST', body: JSON.stringify(data) }),
   updateLeaveStatus: (id, data) => request(`/leaves/${id}/status`, { method: 'PUT', body: JSON.stringify(data) }),
+  allocatePaidLeaves: (data) => request('/leaves/allocate-paid-leaves', { method: 'POST', body: JSON.stringify(data) }),
+  getLeaveBalance: (empId) => request(`/leaves/balance/${empId}`),
 
   // Payroll
   getPayroll: (params = {}) => {

@@ -355,8 +355,12 @@ router.get('/employee-portal/:id', (req, res) => {
     const lateEntries = monthAtt.filter(a => a.late_minutes > 0).length;
     const totalOtHours = monthAtt.reduce((sum, a) => sum + (a.overtime_hours || 0), 0);
 
-    // Leaves
-    const leaves = db.getLeaves().filter(l => l.employee_id === employee.id);
+    // Leaves & Paid Leave Balance
+    const leaveBalance = db.getEmployeeLeaveBalance(employee.id);
+    const leaves = db.getLeaves().filter(l => l.employee_id === employee.id).map(l => ({
+      ...l,
+      remaining_paid_leaves: leaveBalance.remaining
+    }));
 
     // Payroll records
     const payroll = db.getPayroll().filter(p => p.employee_id === employee.id);
@@ -375,8 +379,12 @@ router.get('/employee-portal/:id', (req, res) => {
         daysAbsent,
         lateEntries,
         totalOtHours: totalOtHours.toFixed(1),
-        leaveCount: leaves.filter(l => l.status === 'Approved').length
+        leaveCount: leaves.filter(l => l.status === 'Approved').length,
+        remainingPaidLeaves: leaveBalance.remaining,
+        allocatedPaidLeaves: leaveBalance.allocated,
+        usedPaidLeaves: leaveBalance.used
       },
+      paidLeaveBalance: leaveBalance,
       attendanceHistory: allAtt.slice(-30).reverse(),
       allAttendance: allAtt,
       leaves,

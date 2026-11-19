@@ -1226,13 +1226,15 @@ export default function EmployeePortal({ onShowToast }) {
 
         <div className="p-4 rounded-xl bg-white dark:bg-[#131C2E] border border-slate-200 dark:border-[#1E293B]">
           <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Approved Leaves</span>
-            <Palmtree className="w-4 h-4 text-blue-500" />
+            <span>Remaining Paid Leave</span>
+            <Palmtree className="w-4 h-4 text-emerald-400" />
           </div>
           <div className="text-xl font-bold text-slate-900 dark:text-white mt-1">
-            {portalData?.stats?.leaveCount || 2} Days
+            {portalData?.paidLeaveBalance?.remaining ?? portalData?.stats?.remainingPaidLeaves ?? 15} Days
           </div>
-          <span className="text-[11px] text-blue-400 font-medium">Paid time off taken</span>
+          <span className="text-[11px] text-emerald-400 font-medium">
+            {portalData?.paidLeaveBalance?.used ?? portalData?.stats?.usedPaidLeaves ?? 3} used of {portalData?.paidLeaveBalance?.allocated ?? portalData?.stats?.allocatedPaidLeaves ?? 18} allocated
+          </span>
         </div>
       </div>
 
