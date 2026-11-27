@@ -74,10 +74,20 @@ app.use((err, req, res, next) => {
   res.status(500).json({ success: false, error: err.message || 'Internal Server Error' });
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`=======================================================`);
   console.log(` WorkTrack – Attendance & Payroll System is LIVE`);
   console.log(` Web Application: http://localhost:${PORT}`);
   console.log(` REST API Base:   http://localhost:${PORT}/api`);
   console.log(`=======================================================`);
+});
+
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`\n[PORT CONFLICT] Port ${PORT} is already in use by another process.`);
+    console.error(`Double-click Start_WorkTrack.bat to automatically free port ${PORT} and start.\n`);
+  } else {
+    console.error('\n[Server Startup Error]', err);
+  }
+  process.exit(1);
 });
