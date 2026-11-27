@@ -3,6 +3,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Sidebar from './components/Sidebar';
 import TopNavbar from './components/TopNavbar';
+import ChatBox from './components/ChatBox';
 import Toast from './components/Toast';
 import Modal from './components/Modal';
 import LoginModal from './components/LoginModal';
@@ -43,6 +44,7 @@ export function WorkTrackApp() {
   const [toast, setToast] = useState({ message: '', type: 'success' });
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isChatOpen, setIsChatOpen] = useState(false);
 
   // When switching to employee mode, open portal tab
   useEffect(() => {
@@ -112,15 +114,27 @@ export function WorkTrackApp() {
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 relative">
         <TopNavbar
           activeTab={activeTab}
           onSearchClick={() => setSearchModalOpen(true)}
+          isChatOpen={isChatOpen}
+          onToggleChat={() => setIsChatOpen(prev => !prev)}
+        />
+
+        {/* Common & Private Employee Chat Box (Docked below Top Navigation Bar on the right) */}
+        <ChatBox
+          isOpen={isChatOpen}
+          onClose={() => setIsChatOpen(false)}
+          onShowToast={showToast}
         />
 
         <main className="flex-1 overflow-y-auto">
           {activeTab === 'portal' && (
-            <EmployeePortal onShowToast={showToast} />
+            <EmployeePortal
+              onShowToast={showToast}
+              onToggleChat={() => setIsChatOpen(prev => !prev)}
+            />
           )}
           {activeTab === 'dashboard' && (
             <Dashboard setActiveTab={setActiveTab} onShowToast={showToast} />

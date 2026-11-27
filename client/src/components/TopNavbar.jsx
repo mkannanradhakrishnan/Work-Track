@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Search, Bell, Sun, Moon, ChevronDown, CheckCircle, Clock, AlertTriangle, User, Shield, LogOut, Building2, Plus } from 'lucide-react';
+import { Search, Bell, Sun, Moon, ChevronDown, CheckCircle, Clock, AlertTriangle, User, Shield, LogOut, Building2, Plus, MessagesSquare } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 
-export default function TopNavbar({ activeTab, onSearchClick }) {
+export default function TopNavbar({ activeTab, onSearchClick, isChatOpen, onToggleChat }) {
   const { theme, toggleTheme } = useTheme();
   const { currentUser, isEmployee, loginAsAdmin, setIsLoginModalOpen, logout, companies, activeCompany, switchCompany } = useAuth();
   const [showNotifications, setShowNotifications] = useState(false);
@@ -155,6 +155,21 @@ export default function TopNavbar({ activeTab, onSearchClick }) {
             </kbd>
           </div>
         )}
+
+        {/* Team Chat Trigger Button (Common Feed & Private DMs) */}
+        <button
+          onClick={onToggleChat}
+          className={`relative px-2.5 py-1.5 rounded-xl transition-all flex items-center gap-1.5 text-xs font-semibold ${
+            isChatOpen
+              ? 'bg-blue-600 text-white shadow-md shadow-blue-500/25 border border-blue-500/30'
+              : 'text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-[#162238] border border-slate-200 dark:border-[#24334B]'
+          }`}
+          title="Team Chat: Assign Works & Clarify Doubts"
+        >
+          <MessagesSquare className={`w-3.5 h-3.5 ${isChatOpen ? 'text-white' : 'text-blue-500'}`} />
+          <span className="hidden md:inline">Team Chat</span>
+          <span className="w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-white dark:ring-[#0B101D]"></span>
+        </button>
 
         {/* Theme Toggle Button */}
         <button

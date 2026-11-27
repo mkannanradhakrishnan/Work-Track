@@ -847,3 +847,87 @@ export const defaultActivities = [
     created_at: '2026-10-15T09:00:00Z'
   }
 ];
+
+export const defaultMessages = [
+  {
+    id: 'msg-seed-001',
+    type: 'common', // 'common' | 'private'
+    category: 'work_assignment', // 'general' | 'work_assignment' | 'doubt'
+    company_id: 'comp-acme-default',
+    sender_id: 'admin-01',
+    sender_name: 'HR & Workspace Admin',
+    sender_role: 'admin',
+    receiver_id: null,
+    receiver_name: null,
+    content: 'Please prepare the attendance reconciliation and late arrival review for the operations audit before Friday.',
+    task_title: 'Q4 Attendance Reconciliation & Late Review',
+    priority: 'High',
+    assigned_to: 'WT-001',
+    assigned_to_name: 'Ethan Brooks',
+    task_status: 'In Progress', // 'Pending' | 'In Progress' | 'Completed'
+    created_at: '2026-11-18T10:30:00Z'
+  },
+  {
+    id: 'msg-seed-002',
+    type: 'common',
+    category: 'doubt',
+    company_id: 'comp-acme-default',
+    sender_id: 'WT-002',
+    sender_name: 'Sophie Chen',
+    sender_role: 'employee',
+    receiver_id: null,
+    receiver_name: null,
+    content: 'Quick question: If our shift falls on a scheduled holiday, does overtime kick in automatically at 1.5x or do we need manual supervisor sign-off?',
+    doubt_topic: 'Holiday Shift Overtime Calculation',
+    is_resolved: true,
+    resolution: 'HR & Workspace Admin: Holiday overtime is automatically computed at 1.5x multiplier in the payroll engine once punch-out is recorded.',
+    created_at: '2026-11-18T11:15:00Z'
+  },
+  {
+    id: 'msg-seed-003',
+    type: 'common',
+    category: 'general',
+    company_id: 'comp-acme-default',
+    sender_id: 'WT-037',
+    sender_name: 'Isabella Wood',
+    sender_role: 'employee',
+    receiver_id: null,
+    receiver_name: null,
+    content: 'Good morning everyone! The updated morning shift roster has been finalized and visible on the portal.',
+    created_at: '2026-11-19T09:00:00Z'
+  },
+  {
+    id: 'msg-seed-004',
+    type: 'private',
+    category: 'work_assignment',
+    company_id: 'comp-acme-default',
+    sender_id: 'admin-01',
+    sender_name: 'HR & Workspace Admin',
+    sender_role: 'admin',
+    receiver_id: 'WT-037',
+    receiver_name: 'Isabella Wood',
+    content: 'Isabella, please review and verify the pending overtime requests submitted by the operations team.',
+    task_title: 'Verify Operations Overtime Logs',
+    priority: 'Urgent',
+    assigned_to: 'WT-037',
+    assigned_to_name: 'Isabella Wood',
+    task_status: 'Pending',
+    created_at: '2026-11-19T09:45:00Z'
+  },
+  {
+    id: 'msg-seed-005',
+    type: 'private',
+    category: 'doubt',
+    company_id: 'comp-acme-default',
+    sender_id: 'WT-037',
+    sender_name: 'Isabella Wood',
+    sender_role: 'employee',
+    receiver_id: 'admin-01',
+    receiver_name: 'HR & Workspace Admin',
+    content: 'Hi Admin, regarding the overtime verification: Should I approve records where check-out was delayed by less than 20 minutes?',
+    doubt_topic: 'Overtime Threshold Verification Rule',
+    is_resolved: false,
+    resolution: null,
+    created_at: '2026-11-19T10:15:00Z'
+  }
+];

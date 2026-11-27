@@ -131,5 +131,17 @@ export const api = {
   // Auth & Password Reset
   requestPasswordResetOtp: (data) => request('/auth/forgot-password/request-otp', { method: 'POST', body: JSON.stringify(data) }),
   verifyPasswordResetOtp: (data) => request('/auth/forgot-password/verify-otp', { method: 'POST', body: JSON.stringify(data) }),
-  resetPasswordWithOtp: (data) => request('/auth/forgot-password/reset-password', { method: 'POST', body: JSON.stringify(data) })
+  resetPasswordWithOtp: (data) => request('/auth/forgot-password/reset-password', { method: 'POST', body: JSON.stringify(data) }),
+
+  // Employee & Team Chat (Common Feed & Private DMs for Assigning Works & Clarifying Doubts)
+  getChatMessages: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/chat/messages${qs ? `?${qs}` : ''}`);
+  },
+  sendChatMessage: (data) => request('/chat/messages', { method: 'POST', body: JSON.stringify(data) }),
+  updateChatMessage: (id, data) => request(`/chat/messages/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  getChatUsers: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/chat/users${qs ? `?${qs}` : ''}`);
+  }
 };

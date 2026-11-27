@@ -11,7 +11,8 @@ import {
   defaultLeaves,
   defaultPayroll,
   defaultSmsLogs,
-  defaultActivities
+  defaultActivities,
+  defaultMessages
 } from './seedData.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -56,6 +57,7 @@ export function loadDatabase() {
       if (!dbCache.payroll) dbCache.payroll = [...defaultPayroll];
       if (!dbCache.smsLogs) dbCache.smsLogs = [...defaultSmsLogs];
       if (!dbCache.activities) dbCache.activities = [...defaultActivities];
+      if (!dbCache.messages) dbCache.messages = [...defaultMessages];
       if (!dbCache.employers) {
         dbCache.employers = [
           {
@@ -103,6 +105,7 @@ export function loadDatabase() {
     payroll: [...defaultPayroll],
     smsLogs: [...defaultSmsLogs],
     activities: [...defaultActivities],
+    messages: [...defaultMessages],
     companies: [
       {
         id: 'comp-acme-default',
@@ -432,5 +435,44 @@ export const db = {
     if (data.activities.length > 50) data.activities.pop();
     saveDatabase();
     return act;
+  },
+
+  // Chat Messages (Common Team Feed & Private 1-on-1 Chats)
+  getMessages: () => {
+    const data = loadDatabase();
+    if (!data.messages) data.messages = [...defaultMessages];
+    return data.messages;
+  },
+  getMessageById: (id) => (loadDatabase().messages || []).find(m => m.id === id),
+  saveMessage: (msg) => {
+    const data = loadDatabase();
+    if (!data.messages) data.messages = [...defaultMessages];
+    const idx = data.messages.findIndex(m => m.id === msg.id);
+    if (idx >= 0) {
+      data.messages[idx] = { ...data.messages[idx], ...msg };
+    } else {
+      data.messages.push(msg);
+    }
+    saveDatabase();
+    return msg;
+  },
+  updateMessage: (id, updates) => {
+    const data = loadDatabase();
+    if (!data.messages) data.messages = [...defaultMessages];
+    const idx = data.messages.findIndex(m => m.id === id);
+    if (idx >= 0) {
+      data.messages[idx] = { ...data.messages[idx], ...updates };
+      saveDatabase();
+      return data.messages[idx];
+    }
+    return null;
+  },
+  deleteMessage: (id) => {
+    const data = loadDatabase();
+    if (!data.messages) return false;
+    const lenBefore = data.messages.length;
+    data.messages = data.messages.filter(m => m.id !== id);
+    saveDatabase();
+    return data.messages.length < lenBefore;
   }
 };

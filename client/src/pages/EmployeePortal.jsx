@@ -36,10 +36,11 @@ import {
   CalendarDays,
   Layers,
   PieChart,
-  Activity
+  Activity,
+  MessagesSquare
 } from 'lucide-react';
 
-export default function EmployeePortal({ onShowToast }) {
+export default function EmployeePortal({ onShowToast, onToggleChat }) {
   const { currentUser, loginAsAdmin, logout, setIsLoginModalOpen } = useAuth();
   const [portalData, setPortalData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -655,6 +656,16 @@ export default function EmployeePortal({ onShowToast }) {
             >
               <Bell className="w-3.5 h-3.5" />
               Enable Alerts
+            </button>
+          )}
+          {onToggleChat && (
+            <button
+              onClick={onToggleChat}
+              className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600/20 to-indigo-600/20 hover:from-blue-600/30 hover:to-indigo-600/30 border border-blue-500/40 text-blue-300 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+              title="Open Chat: Assign works and clarify doubts"
+            >
+              <MessagesSquare className="w-3.5 h-3.5 text-blue-400" />
+              <span>Team Chat & Doubts</span>
             </button>
           )}
           <button

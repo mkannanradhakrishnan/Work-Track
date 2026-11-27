@@ -18,6 +18,7 @@ import settingsRoutes from './routes/settings.js';
 import smsRoutes from './routes/sms.js';
 import authRoutes from './routes/auth.js';
 import companyRoutes from './routes/companies.js';
+import chatRoutes from './routes/chat.js';
 
 dotenv.config();
 
@@ -47,6 +48,7 @@ app.use('/api/settings', settingsRoutes);
 app.use('/api/sms', smsRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/companies', companyRoutes);
+app.use('/api/chat', chatRoutes);
 
 // Healthcheck
 app.get('/api/health', (req, res) => {

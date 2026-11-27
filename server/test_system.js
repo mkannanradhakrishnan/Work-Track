@@ -207,6 +207,101 @@ if (loginFailRes.data?.success) {
 console.log(`[Forgot Password] Login with wrong password correctly rejected: status=${loginFailRes.statusCode}`);
 console.log('✓ Test 9 Passed: Forgot password OTP flow, password reset, and credential enforcement verified.');
 
+// 10. Test Common & Private Employee Chat for Work Assignment & Doubt Clarification
+import chatRouter from './src/routes/chat.js';
+
+const executeChatRoute = async (method, path, body, query = {}) => {
+  const req = { method, url: path, body, query, params: {} };
+  // Extract path params if any (e.g. /messages/:id)
+  const match = path.match(/^\/messages\/([^/?]+)/);
+  if (match) {
+    req.params.id = match[1];
+  }
+  const res = {
+    statusCode: 200,
+    status(c) { this.statusCode = c; return this; },
+    json(d) { this.data = d; return this; }
+  };
+  return new Promise((resolve) => {
+    chatRouter.handle(req, res, () => {
+      resolve(res);
+    });
+    if (res.data !== undefined) resolve(res);
+  });
+};
+
+// 10A: Common Chat - Assign Work
+const assignWorkRes = await executeChatRoute('POST', '/messages', {
+  type: 'common',
+  category: 'work_assignment',
+  sender_id: 'admin-01',
+  sender_name: 'HR & Workspace Admin',
+  sender_role: 'admin',
+  content: 'Please audit the weekend shift roster and ensure coverage for morning shift.',
+  task_title: 'Weekend Shift Roster Audit',
+  priority: 'Urgent',
+  assigned_to: testEmpId,
+  assigned_to_name: 'Isabella Wood',
+  company_id: 'comp-acme-default'
+});
+
+if (!assignWorkRes.data?.success || !assignWorkRes.data?.data?.id) {
+  throw new Error(`Common chat work assignment failed: ${JSON.stringify(assignWorkRes.data)}`);
+}
+const workMsgId = assignWorkRes.data.data.id;
+console.log(`[Chat Test] Common room work assignment created: id=${workMsgId}, title="${assignWorkRes.data.data.task_title}"`);
+
+// 10B: Private 1-on-1 Chat - Post Doubt
+const postDoubtRes = await executeChatRoute('POST', '/messages', {
+  type: 'private',
+  category: 'doubt',
+  sender_id: testEmpId,
+  sender_name: 'Isabella Wood',
+  sender_role: 'employee',
+  receiver_id: 'admin-01',
+  receiver_name: 'HR & Workspace Admin',
+  content: 'Do night shift hours past midnight count towards next-day overtime?',
+  doubt_topic: 'Midnight Cross-Shift Overtime Calculation',
+  company_id: 'comp-acme-default'
+});
+
+if (!postDoubtRes.data?.success || !postDoubtRes.data?.data?.id) {
+  throw new Error(`Private chat doubt posting failed: ${JSON.stringify(postDoubtRes.data)}`);
+}
+const doubtMsgId = postDoubtRes.data.data.id;
+console.log(`[Chat Test] Private doubt posted: id=${doubtMsgId}, topic="${postDoubtRes.data.data.doubt_topic}"`);
+
+// 10C: Update Work Assignment Status to Completed
+const completeTaskRes = await executeChatRoute('PATCH', `/messages/${workMsgId}`, {
+  task_status: 'Completed',
+  resolved_by: 'Isabella Wood'
+});
+
+if (!completeTaskRes.data?.success || completeTaskRes.data?.data?.task_status !== 'Completed') {
+  throw new Error(`Task completion update failed: ${JSON.stringify(completeTaskRes.data)}`);
+}
+console.log(`[Chat Test] Work assignment completed: task_status=${completeTaskRes.data.data.task_status}`);
+
+// 10D: Clarify / Resolve Doubt
+const resolveDoubtRes = await executeChatRoute('PATCH', `/messages/${doubtMsgId}`, {
+  is_resolved: true,
+  resolution: 'Overnight shift hours are credited to the starting shift calendar date.',
+  resolved_by: 'HR & Workspace Admin'
+});
+
+if (!resolveDoubtRes.data?.success || !resolveDoubtRes.data?.data?.is_resolved) {
+  throw new Error(`Doubt resolution failed: ${JSON.stringify(resolveDoubtRes.data)}`);
+}
+console.log(`[Chat Test] Doubt marked clarified: resolution="${resolveDoubtRes.data.data.resolution}"`);
+
+// 10E: Fetch Chat Users
+const chatUsersRes = await executeChatRoute('GET', '/users', {}, { company_id: 'comp-acme-default', current_user_id: testEmpId });
+if (!chatUsersRes.data?.success || !Array.isArray(chatUsersRes.data?.data)) {
+  throw new Error(`Chat users lookup failed: ${JSON.stringify(chatUsersRes.data)}`);
+}
+console.log(`[Chat Test] Retrieved ${chatUsersRes.data.data.length} chat colleagues for ${testEmpId}.`);
+console.log('✓ Test 10 Passed: Common and private chat with work assignments, doubts, status updates, and colleagues directory verified.');
+
 console.log('=======================================================');
-console.log('ALL WORKTRACK SYSTEM INTEGRATION TESTS PASSED (9/9)!');
+console.log('ALL WORKTRACK SYSTEM INTEGRATION TESTS PASSED (10/10)!');
 console.log('=======================================================');
