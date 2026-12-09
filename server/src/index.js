@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
-import { loadDatabase } from './db/database.js';
+import { initDatabase, closeDatabase, getDatabaseStatus } from './db/database.js';
 
 import dashboardRoutes from './routes/dashboard.js';
 import employeeRoutes from './routes/employees.js';
@@ -20,10 +20,12 @@ import authRoutes from './routes/auth.js';
 import companyRoutes from './routes/companies.js';
 import chatRoutes from './routes/chat.js';
 
-dotenv.config();
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Load environment variables from server/.env and root .env
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -32,8 +34,8 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
-// Initialize Database & Seed
-loadDatabase();
+// Initialize MySQL Database & Seed
+await initDatabase();
 
 // Mount API Routes
 app.use('/api/dashboard', dashboardRoutes);
@@ -55,6 +57,7 @@ app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
     service: 'WorkTrack Management System API',
+    database: getDatabaseStatus(),
     timestamp: new Date().toISOString()
   });
 });
@@ -91,3 +94,10 @@ server.on('error', (err) => {
   }
   process.exit(1);
 });
+
+const shutdown = async () => {
+  await closeDatabase();
+  server.close(() => process.exit(0));
+};
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

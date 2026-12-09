@@ -1,6 +1,6 @@
 # WorkTrack – Employee Attendance & Salary Management System
 
-WorkTrack is a full-featured, enterprise-grade Employee Attendance, Shift Scheduling, Overtime, and Payroll Management System built with **React.js, Vite, Tailwind CSS, Node.js, Express, and Supabase / PostgreSQL**.
+WorkTrack is a full-featured, enterprise-grade Employee Attendance, Shift Scheduling, Overtime, and Payroll Management System built with **React.js, Vite, Tailwind CSS, Node.js, Express, and MySQL**.
 
 The visual interface is built directly from the provided design screenshots, with **Dark Mode as the default theme** and an intuitive Dark/Light mode switch in Settings.
 
@@ -81,10 +81,9 @@ The visual interface is built directly from the provided design screenshots, wit
 ## 🛠 Technology Stack
 
 - **Frontend**: React 18, Vite 6, Tailwind CSS v3, Lucide React, jsPDF, jsPDF-AutoTable, XLSX
-- **Backend**: Node.js, Express.js, CORS, Dotenv, `@supabase/supabase-js`
+- **Backend**: Node.js, Express.js, CORS, Dotenv, `mysql2`
 - **Database**:
-  - Dual persistent engine: Local zero-setup JSON/SQLite relational storage out-of-the-box.
-  - Ready for **Supabase PostgreSQL** via `server/src/db/supabase_schema.sql`.
+  - External **MySQL** relational backend via `mysql2/promise` connection pool and [`server/src/db/mysql_schema.sql`](file:///server/src/db/mysql_schema.sql) (auto-creates database/tables on startup, with local JSON fallback when offline).
 
 ---
 
@@ -116,16 +115,19 @@ Open **`http://localhost:5000`** in your browser.
 
 ---
 
-## 🗄 Connecting Supabase PostgreSQL
+## 🗄 Connecting MySQL Database
 
-1. Open your [Supabase Dashboard](https://supabase.com).
-2. Go to the **SQL Editor** and execute the script in [`server/src/db/supabase_schema.sql`](file:///server/src/db/supabase_schema.sql).
-3. In `server/.env` (or project root `.env`), set your credentials:
+1. Ensure **MySQL Server** (or MariaDB / XAMPP) is running locally or remotely.
+2. Copy `server/.env.example` to `server/.env` and set your MySQL credentials:
    ```env
-   SUPABASE_URL=https://your-project.supabase.co
-   SUPABASE_SERVICE_ROLE_KEY=your_supabase_key
+   MYSQL_HOST=127.0.0.1
+   MYSQL_PORT=3306
+   MYSQL_USER=root
+   MYSQL_PASSWORD=your_mysql_password
+   MYSQL_DATABASE=worktrack_db
    ```
-4. Restart the server.
+3. (Optional) You can inspect or manually run [`server/src/db/mysql_schema.sql`](file:///server/src/db/mysql_schema.sql) in MySQL Workbench / CLI, though the external Express backend automatically creates the database, all 12 relational tables, and initial seed records on startup.
+4. Restart the server with `npm start`.
 
 ---
 

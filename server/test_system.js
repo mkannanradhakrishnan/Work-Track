@@ -1,4 +1,5 @@
-import { loadDatabase, db } from './src/db/database.js';
+import fs from 'fs';
+import { initDatabase, closeDatabase, getDatabaseStatus, loadDatabase, db } from './src/db/database.js';
 import {
   parseTimeToMinutes,
   formatMinutesToTime,
@@ -11,6 +12,7 @@ import { sendSmsNotification, triggerAbsentSms, triggerShiftPunchReminder } from
 console.log('--- STARTING WORKTRACK SYSTEM INTEGRATION TESTS ---');
 
 // 1. Test Database Loading
+await initDatabase();
 const database = loadDatabase();
 console.log(`[DB Check] Loaded ${database.employees.length} employees, ${database.shifts.length} shifts, ${database.attendance.length} attendance rows.`);
 if (!database.employees || database.employees.length === 0) {
@@ -302,6 +304,42 @@ if (!chatUsersRes.data?.success || !Array.isArray(chatUsersRes.data?.data)) {
 console.log(`[Chat Test] Retrieved ${chatUsersRes.data.data.length} chat colleagues for ${testEmpId}.`);
 console.log('✓ Test 10 Passed: Common and private chat with work assignments, doubts, status updates, and colleagues directory verified.');
 
+// 11. Test MySQL Schema, Status & Zero Supabase Dependencies
+if (!fs.existsSync(db.schemaPath)) {
+  throw new Error(`Missing MySQL schema file at ${db.schemaPath}`);
+}
+const schemaSql = fs.readFileSync(db.schemaPath, 'utf8');
+const requiredTables = [
+  'companies',
+  'company_settings',
+  'employers',
+  'shifts',
+  'employees',
+  'attendance',
+  'overtime_records',
+  'leave_requests',
+  'payroll_records',
+  'sms_logs',
+  'activities',
+  'chat_messages'
+];
+for (const tbl of requiredTables) {
+  if (!schemaSql.includes(`CREATE TABLE IF NOT EXISTS ${tbl}`)) {
+    throw new Error(`MySQL schema missing table definition for ${tbl}`);
+  }
+}
+const serverPkg = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+if (serverPkg.dependencies?.['@supabase/supabase-js']) {
+  throw new Error('Unexpected @supabase/supabase-js dependency found in server/package.json');
+}
+if (!serverPkg.dependencies?.mysql2) {
+  throw new Error('Missing mysql2 dependency in server/package.json');
+}
+const dbStat = getDatabaseStatus();
+console.log(`[MySQL Config Check] engine=${dbStat.engine}, host=${dbStat.host}:${dbStat.port}, db=${dbStat.database}, schemaTables=${requiredTables.length}`);
+await closeDatabase();
+console.log('✓ Test 11 Passed: External backend configured for MySQL (12 tables verified, Supabase removed).');
+
 console.log('=======================================================');
-console.log('ALL WORKTRACK SYSTEM INTEGRATION TESTS PASSED (10/10)!');
+console.log('ALL WORKTRACK SYSTEM INTEGRATION TESTS PASSED (11/11)!');
 console.log('=======================================================');

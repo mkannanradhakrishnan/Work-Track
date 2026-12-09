@@ -21,12 +21,12 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
-:: 2. Check if root node_modules exists
-if not exist "node_modules\" (
-    echo [SETUP] Initializing dependencies (first-time launch)...
-    call npm install
+:: 2. Check if server dependencies (including mysql2) exist
+if not exist "server\node_modules\mysql2\" (
+    echo [SETUP] Installing backend dependencies (MySQL + Express)...
+    call npm --prefix server install
     if %errorlevel% neq 0 (
-        echo [ERROR] Failed to install dependencies.
+        echo [ERROR] Failed to install server dependencies.
         pause
         exit /b 1
     )
