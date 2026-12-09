@@ -7,7 +7,7 @@
     "start": "node server/src/index.js",
     "dev:server": "cd server && npm run dev",
     "dev:client": "cd client && npm run dev",
-    "build": "cd client && npm run build",
+    "build": "npm --prefix client install && npm --prefix client run build",
     "test": "node server/test_system.js"
   },
   "keywords": [
