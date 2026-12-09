@@ -120,7 +120,7 @@ function getDefaultEmployers() {
     {
       id: 'emp-admin-01',
       company_id: 'comp-acme-default',
-      company_name: 'Acme Technologies',
+      company_name: 'Zyrolix',
       name: 'Alex Morgan',
       email: 'admin@worktrack.co',
       phone: '',
@@ -136,19 +136,32 @@ function getDefaultCompanies() {
   return [
     {
       id: 'comp-acme-default',
-      code: 'ACME',
-      name: 'Acme Technologies',
+      code: 'ZYRO',
+      name: 'Zyrolix',
       industry: 'Information Technology & Services',
       currency: 'USD',
       currency_symbol: '$',
-      email: 'people@acme.co',
+      email: 'zyrolix26@gmail.com',
       phone: '+1 (212) 555-0100',
-      address: '125 Park Avenue, New York, NY 10017',
-      country: 'USA',
+      address: 'Punjai Puliyampatti , Erode',
+      country: 'India',
       is_default: true,
       created_at: '2026-01-01'
     }
   ];
+}
+
+function normalizeDefaultCompanyRecord(comp) {
+  if (comp && comp.id === 'comp-acme-default' && (comp.name === 'Acme Technologies' || comp.code === 'ACME')) {
+    return {
+      ...comp,
+      code: 'ZYRO',
+      name: 'Zyrolix',
+      email: 'zyrolix26@gmail.com',
+      address: 'Punjai Puliyampatti , Erode'
+    };
+  }
+  return comp;
 }
 
 function loadLocalSeedOrJson() {
@@ -169,7 +182,7 @@ function loadLocalSeedOrJson() {
         activities: parsed.activities || [...defaultActivities],
         messages: parsed.messages || [...defaultMessages],
         employers: parsed.employers?.length ? parsed.employers : getDefaultEmployers(),
-        companies: parsed.companies?.length ? parsed.companies : getDefaultCompanies()
+        companies: parsed.companies?.length ? parsed.companies.map(normalizeDefaultCompanyRecord) : getDefaultCompanies()
       };
     } catch (e) {
       console.error('Failed to parse local data file. Using default seed data.', e);
@@ -213,8 +226,8 @@ async function upsertCompanyMySql(pool, comp) {
        is_default = VALUES(is_default)`,
     [
       comp.id,
-      comp.code || 'ACME',
-      comp.name || 'Company',
+      comp.code || 'ZYRO',
+      comp.name || 'Zyrolix',
       comp.industry || '',
       comp.currency || 'USD',
       comp.currency_symbol || '$',
@@ -306,8 +319,8 @@ async function upsertSettingsMySql(pool, s) {
        extra_config = VALUES(extra_config)`,
     [
       s.id || 1,
-      s.company_name || 'Acme Technologies',
-      s.company_email || 'people@acme.co',
+      s.company_name || 'Zyrolix',
+      s.company_email || 'zyrolix26@gmail.com',
       s.phone_number || '',
       s.company_address || '',
       toJsonString(s.working_days, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']),
@@ -761,8 +774,8 @@ async function ensureMySqlTables(pool) {
 
     `CREATE TABLE IF NOT EXISTS company_settings (
       id INT PRIMARY KEY DEFAULT 1,
-      company_name VARCHAR(255) NOT NULL DEFAULT 'Acme Technologies',
-      company_email VARCHAR(255) NOT NULL DEFAULT 'people@acme.co',
+      company_name VARCHAR(255) NOT NULL DEFAULT 'Zyrolix',
+      company_email VARCHAR(255) NOT NULL DEFAULT 'zyrolix26@gmail.com',
       phone_number VARCHAR(64) DEFAULT '+1 (212) 555-0100',
       company_address TEXT,
       working_days JSON,
@@ -1074,7 +1087,7 @@ async function hydrateCacheFromMySql(pool) {
 
   dbCache = {
     settings,
-    companies: companyRows.map(c => ({ ...c, is_default: Boolean(c.is_default) })),
+    companies: companyRows.map(c => normalizeDefaultCompanyRecord({ ...c, is_default: Boolean(c.is_default) })),
     employers: employerRows.map(e => ({ ...e, permissions: parseJsonField(e.permissions, ['all']) })),
     shifts: shiftRows.map(s => ({
       ...s,

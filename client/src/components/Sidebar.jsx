@@ -52,9 +52,9 @@ export default function Sidebar({ activeTab, setActiveTab, leaveBadgeCount = 6 }
           <div>
             <span className="text-xl font-bold tracking-tight text-white block leading-none">WorkTrack</span>
             <span className="text-[10px] text-cyan-400 font-semibold flex items-center gap-1 mt-0.5 truncate max-w-[150px]">
-              <span className="truncate">{activeCompany?.name || 'Acme Technologies'}</span>
+              <span className="truncate">{activeCompany?.name || 'Zyrolix'}</span>
               <span className="font-mono text-[9px] px-1 py-0.2 rounded bg-cyan-500/20 text-cyan-300 font-bold shrink-0">
-                {activeCompany?.code || 'ACME'}
+                {activeCompany?.code || 'ZYRO'}
               </span>
             </span>
           </div>

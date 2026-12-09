@@ -28,8 +28,8 @@ CREATE TABLE IF NOT EXISTS companies (
 -- 2. SETTINGS / COMPANY PROFILE
 CREATE TABLE IF NOT EXISTS company_settings (
     id INT PRIMARY KEY DEFAULT 1,
-    company_name VARCHAR(255) NOT NULL DEFAULT 'Acme Technologies',
-    company_email VARCHAR(255) NOT NULL DEFAULT 'people@acme.co',
+    company_name VARCHAR(255) NOT NULL DEFAULT 'Zyrolix',
+    company_email VARCHAR(255) NOT NULL DEFAULT 'zyrolix26@gmail.com',
     phone_number VARCHAR(64) DEFAULT '+1 (212) 555-0100',
     company_address TEXT,
     working_days JSON,

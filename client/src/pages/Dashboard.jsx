@@ -72,7 +72,7 @@ export default function Dashboard({ setActiveTab, onShowToast }) {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
             <span>Dashboard</span>
             <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
-              {activeCompany?.name || 'Acme Technologies'}
+              {activeCompany?.name || 'Zyrolix'}
             </span>
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">

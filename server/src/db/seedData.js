@@ -2,10 +2,10 @@
 
 export const defaultSettings = {
   id: 1,
-  company_name: 'Acme Technologies',
-  company_email: 'people@acme.co',
+  company_name: 'Zyrolix',
+  company_email: 'zyrolix26@gmail.com',
   phone_number: '+1 (212) 555-0100',
-  company_address: '125 Park Avenue, New York, NY 10017',
+  company_address: 'Punjai Puliyampatti , Erode',
   working_days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
   holidays: [
     { date: '2026-01-01', name: "New Year's Day" },

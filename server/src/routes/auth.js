@@ -738,8 +738,8 @@ router.get('/companies', (req, res) => {
     const companies = db.getCompanies();
     const allEmployees = db.getEmployees();
     const enriched = companies.map(comp => {
-      const count = comp.id === 'comp-acme-default' || comp.code === 'ACME'
-        ? allEmployees.filter(e => !e.company_id || e.company_id === 'comp-acme-default' || e.company_id === 'ACME').length
+      const count = comp.id === 'comp-acme-default' || comp.code === 'ACME' || comp.code === 'ZYRO'
+        ? allEmployees.filter(e => !e.company_id || e.company_id === 'comp-acme-default' || e.company_id === 'ACME' || e.company_id === 'ZYRO').length
         : allEmployees.filter(e => e.company_id === comp.id).length;
       return { ...comp, employee_count: count };
     });

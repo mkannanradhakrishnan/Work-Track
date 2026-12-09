@@ -120,7 +120,7 @@ export default function Employees({ onShowToast }) {
       const payload = {
         ...formData,
         company_id: activeCompany?.id || 'comp-acme-default',
-        company_name: activeCompany?.name || 'Acme Technologies'
+        company_name: activeCompany?.name || 'Zyrolix'
       };
       const res = await api.createEmployee(payload);
       if (res.success) {
@@ -201,11 +201,11 @@ export default function Employees({ onShowToast }) {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
             <span>Employee management</span>
             <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
-              {activeCompany?.name || 'Acme Technologies'}
+              {activeCompany?.name || 'Zyrolix'}
             </span>
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            People, roles, and compensation for {activeCompany?.name || 'Acme Technologies'}.
+            People, roles, and compensation for {activeCompany?.name || 'Zyrolix'}.
           </p>
         </div>
 
@@ -492,7 +492,7 @@ export default function Employees({ onShowToast }) {
               </label>
               <input
                 type="email"
-                placeholder="name@acme.co"
+                placeholder="name@zyrolix.co"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 required

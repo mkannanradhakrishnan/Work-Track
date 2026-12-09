@@ -94,10 +94,10 @@ export default function Payroll({ onShowToast }) {
           email: record.email
         },
         company: {
-          name: 'Acme Technologies',
-          email: 'people@acme.co',
+          name: 'Zyrolix',
+          email: 'zyrolix26@gmail.com',
           phone: '+1 (212) 555-0100',
-          address: '125 Park Avenue, New York, NY 10017'
+          address: 'Punjai Puliyampatti , Erode'
         }
       });
     }

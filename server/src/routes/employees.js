@@ -11,8 +11,8 @@ router.get('/', (req, res) => {
     const company_id = req.query.company_id || req.headers['x-company-id'];
 
     if (company_id) {
-      if (company_id === 'comp-acme-default' || company_id === 'ACME') {
-        list = list.filter(e => !e.company_id || e.company_id === 'comp-acme-default' || e.company_id === 'ACME');
+      if (company_id === 'comp-acme-default' || company_id === 'ACME' || company_id === 'ZYRO') {
+        list = list.filter(e => !e.company_id || e.company_id === 'comp-acme-default' || e.company_id === 'ACME' || e.company_id === 'ZYRO');
       } else {
         list = list.filter(e => e.company_id === company_id);
       }

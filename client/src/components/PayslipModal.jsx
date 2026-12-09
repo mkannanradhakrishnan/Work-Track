@@ -15,12 +15,12 @@ export default function PayslipModal({ isOpen, onClose, payslipData }) {
     // Company Header
     doc.setFontSize(18);
     doc.setTextColor(30, 41, 59);
-    doc.text(company?.name || 'Acme Technologies', 14, 20);
+    doc.text(company?.name || 'Zyrolix', 14, 20);
 
     doc.setFontSize(10);
     doc.setTextColor(100, 116, 139);
-    doc.text(company?.address || '125 Park Avenue, New York, NY 10017', 14, 26);
-    doc.text(`Email: ${company?.email || 'people@acme.co'} | Tel: ${company?.phone || '+1 (212) 555-0100'}`, 14, 31);
+    doc.text(company?.address || 'Punjai Puliyampatti , Erode', 14, 26);
+    doc.text(`Email: ${company?.email || 'zyrolix26@gmail.com'} | Tel: ${company?.phone || '+1 (212) 555-0100'}`, 14, 31);
 
     // Title & Payslip Info
     doc.setDrawColor(226, 232, 240);
@@ -119,11 +119,11 @@ export default function PayslipModal({ isOpen, onClose, payslipData }) {
                 W
               </div>
               <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-                {company?.name || 'Acme Technologies'}
+                {company?.name || 'Zyrolix'}
               </h2>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {company?.address || '125 Park Avenue, New York, NY 10017'}
+              {company?.address || 'Punjai Puliyampatti , Erode'}
             </p>
           </div>
           <div className="text-left sm:text-right">

@@ -12,8 +12,8 @@ router.get('/', (req, res) => {
     // Attach current employee count to each company
     const enriched = companies.map(comp => {
       let count = 0;
-      if (comp.id === 'comp-acme-default' || comp.code === 'ACME') {
-        count = allEmployees.filter(e => !e.company_id || e.company_id === 'comp-acme-default' || e.company_id === 'ACME').length;
+      if (comp.id === 'comp-acme-default' || comp.code === 'ACME' || comp.code === 'ZYRO') {
+        count = allEmployees.filter(e => !e.company_id || e.company_id === 'comp-acme-default' || e.company_id === 'ACME' || e.company_id === 'ZYRO').length;
       } else {
         count = allEmployees.filter(e => e.company_id === comp.id).length;
       }

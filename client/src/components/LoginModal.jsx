@@ -191,7 +191,7 @@ export default function LoginModal({ isOpen, onClose, onShowToast }) {
                       type="text"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder="e.g. WT-001 or sarah.j@acme.co"
+                      placeholder="e.g. WT-001 or employee@zyrolix.co"
                       className="w-full pl-9 pr-3 py-2.5 bg-[#0B101D] border border-[#24334B] rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
                     />
                   </div>

@@ -21,8 +21,6 @@ import {
   Globe,
   Coins,
   Layers,
-  Plus,
-  ChevronDown,
   Building,
   ShieldCheck,
   Eye,
@@ -38,15 +36,12 @@ export default function LoginPage({ onShowToast }) {
     loginAsEmployee,
     adminProfile,
     updateAdminProfile,
-    companies,
     activeCompany,
-    switchCompany,
     createCompanyPortal
   } = useAuth();
 
   const [mainTab, setMainTab] = useState('employee'); // 'employee' | 'admin' | 'create_company'
   const [adminSubTab, setAdminSubTab] = useState('signin'); // 'signin' | 'rename'
-  const [showCompanyDropdown, setShowCompanyDropdown] = useState(false);
 
   // Employee Login form state
   const [identifier, setIdentifier] = useState('');
@@ -232,7 +227,7 @@ export default function LoginPage({ onShowToast }) {
       console.warn('Employee directory fetch error', e);
     }
 
-    setError(`No registered employee found matching "${identifier}" in ${activeCompany?.name || 'this portal'}.`);
+    setError(`No registered employee found matching "${identifier}" in this portal.`);
     setLoading(false);
   };
 
@@ -438,81 +433,6 @@ export default function LoginPage({ onShowToast }) {
 
       {/* Main Auth Card */}
       <div className="w-full max-w-lg bg-[#0E1526] border border-[#1E293B] rounded-2xl shadow-2xl overflow-hidden backdrop-blur-md">
-        
-        {/* Active Company Portal Switcher Bar */}
-        <div className="px-4 py-2.5 bg-[#080D1A] border-b border-[#1E293B] flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider shrink-0 flex items-center gap-1">
-              <Building2 className="w-3.5 h-3.5 text-cyan-400" />
-              Active Portal:
-            </span>
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setShowCompanyDropdown(!showCompanyDropdown)}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0E1626] hover:bg-slate-800 border border-[#24334B] hover:border-cyan-500/50 text-slate-200 transition-colors"
-              >
-                <span className="font-semibold text-white truncate max-w-[160px]">
-                  {activeCompany?.name || 'Acme Technologies'}
-                </span>
-                <span className="text-[10px] px-1 py-0.2 rounded bg-cyan-500/20 text-cyan-300 font-mono font-bold">
-                  {activeCompany?.code || 'ACME'}
-                </span>
-                <ChevronDown className="w-3 h-3 text-slate-400" />
-              </button>
-
-              {showCompanyDropdown && (
-                <div className="absolute left-0 mt-1.5 w-72 bg-[#0F172A] border border-[#24334B] rounded-xl shadow-2xl z-50 p-2 text-xs animate-in fade-in duration-150">
-                  <div className="text-[10px] font-bold text-slate-400 px-2 py-1 uppercase tracking-wider">
-                    Select Company Workspace:
-                  </div>
-                  <div className="space-y-1 max-h-48 overflow-y-auto">
-                    {companies.map((comp) => (
-                      <button
-                        key={comp.id}
-                        type="button"
-                        onClick={() => {
-                          switchCompany(comp);
-                          setShowCompanyDropdown(false);
-                          onShowToast?.(`Switched to ${comp.name} portal`);
-                        }}
-                        className={`w-full p-2 rounded-lg text-left transition-colors flex items-center justify-between ${
-                          comp.id === activeCompany?.id
-                            ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                            : 'hover:bg-slate-800/70 text-slate-300'
-                        }`}
-                      >
-                        <div className="truncate min-w-0 pr-2">
-                          <p className="font-semibold text-white truncate">{comp.name}</p>
-                          <p className="text-[10px] text-slate-400 truncate">{comp.industry || 'Business'}</p>
-                        </div>
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-cyan-400 shrink-0 font-bold">
-                          {comp.code}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowCompanyDropdown(false);
-                      setMainTab('create_company');
-                    }}
-                    className="w-full mt-2 pt-2 border-t border-slate-800 text-left px-2 py-1 text-cyan-400 hover:text-cyan-300 font-semibold text-[11px] flex items-center gap-1.5 transition-colors"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    + Create New Company Portal
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] text-slate-400 font-medium">
-              Multi-Tenant IAM
-            </span>
-          </div>
-        </div>
 
         {/* 3 Main Role Tabs: Employee | Employer | Create Company Portal */}
         <div className="p-2 bg-[#0B101D] border-b border-[#1E293B] flex gap-1.5">
@@ -574,7 +494,7 @@ export default function LoginPage({ onShowToast }) {
                       type="text"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder={`e.g. ${activeCompany?.code || 'WT'}-001 or sarah@company.co`}
+                      placeholder="e.g. WT-001 or employee@company.co"
                       className="w-full pl-9 pr-3 py-2.5 bg-[#070B14] border border-[#24334B] rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
                     />
                   </div>
@@ -684,7 +604,7 @@ export default function LoginPage({ onShowToast }) {
                       </div>
                     </div>
                     <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
-                      Complete administrative access to workforce analytics, employee directory, shift scheduling, overtime approvals, and monthly payroll for <strong className="text-slate-200">{activeCompany?.name || 'Acme Technologies'}</strong>.
+                      Complete administrative access to workforce analytics, employee directory, shift scheduling, overtime approvals, and monthly payroll.
                     </p>
                   </div>
 
@@ -729,7 +649,7 @@ export default function LoginPage({ onShowToast }) {
                     onClick={handleAdminLogin}
                     className="w-full py-2.5 px-4 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-purple-600/30"
                   >
-                    Sign In as {adminProfile?.name?.split(' ')[0] || 'Admin'} ({activeCompany?.code || 'ACME'})
+                    Sign In as {adminProfile?.name?.split(' ')[0] || 'Admin'}
                     <ArrowRight className="w-4 h-4" />
                   </button>
 
@@ -769,7 +689,7 @@ export default function LoginPage({ onShowToast }) {
                 /* 3. Rename Root Admin Form */
                 <form onSubmit={handleRenameAdminSubmit} className="space-y-3 text-xs animate-in fade-in duration-150">
                   <div className="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-300 text-[11px]">
-                    Customize the default Administrator's display name and job title for {activeCompany?.name}.
+                    Customize the default Administrator's display name and job title.
                   </div>
 
                   <div>

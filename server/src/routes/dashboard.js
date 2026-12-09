@@ -16,7 +16,7 @@ router.get('/overview', (req, res) => {
     const activities = db.getActivities();
     const shifts = db.getShifts();
 
-    const isCustomCompany = company_id && company_id !== 'comp-acme-default' && company_id !== 'ACME';
+    const isCustomCompany = company_id && company_id !== 'comp-acme-default' && company_id !== 'ACME' && company_id !== 'ZYRO';
     let comp = null;
     let compEmployees = employees;
 

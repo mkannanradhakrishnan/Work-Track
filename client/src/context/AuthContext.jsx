@@ -4,15 +4,24 @@ const AuthContext = createContext();
 
 const DEFAULT_COMPANY = {
   id: 'comp-acme-default',
-  code: 'ACME',
-  name: 'Acme Technologies',
+  code: 'ZYRO',
+  name: 'Zyrolix',
   industry: 'Information Technology & Services',
   currency: 'USD',
   currency_symbol: '$',
-  email: 'people@acme.co',
+  email: 'zyrolix26@gmail.com',
   phone: '+1 (212) 555-0100',
+  address: 'Punjai Puliyampatti , Erode',
   is_default: true
 };
+
+function normalizeCompany(comp) {
+  if (!comp) return DEFAULT_COMPANY;
+  if (comp.id === 'comp-acme-default' && (comp.name === 'Acme Technologies' || comp.code === 'ACME')) {
+    return { ...comp, ...DEFAULT_COMPANY };
+  }
+  return comp;
+}
 
 export function AuthProvider({ children }) {
   // Current URL path
@@ -26,7 +35,7 @@ export function AuthProvider({ children }) {
       const saved = localStorage.getItem('worktrack_companies');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed.map(normalizeCompany);
       }
     } catch (e) {}
     return [DEFAULT_COMPANY];
@@ -37,7 +46,7 @@ export function AuthProvider({ children }) {
       const saved = localStorage.getItem('worktrack_active_company');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && parsed.id) return parsed;
+        if (parsed && parsed.id) return normalizeCompany(parsed);
       }
     } catch (e) {}
     return DEFAULT_COMPANY;
@@ -90,9 +99,17 @@ export function AuthProvider({ children }) {
       })
       .then(data => {
         if (data.success && data.data && data.data.length > 0) {
-          setCompanies(data.data);
+          const normalized = data.data.map(normalizeCompany);
+          setCompanies(normalized);
+          setActiveCompany(prev => {
+            const matched = normalized.find(c => c.id === prev?.id) || normalized[0];
+            try {
+              localStorage.setItem('worktrack_active_company', JSON.stringify(matched));
+            } catch (e) {}
+            return matched;
+          });
           try {
-            localStorage.setItem('worktrack_companies', JSON.stringify(data.data));
+            localStorage.setItem('worktrack_companies', JSON.stringify(normalized));
           } catch (e) {}
         }
       })
@@ -102,9 +119,10 @@ export function AuthProvider({ children }) {
           .then(res => res.json())
           .then(data => {
             if (data.success && data.data) {
-              setCompanies(data.data);
+              const normalized = data.data.map(normalizeCompany);
+              setCompanies(normalized);
               try {
-                localStorage.setItem('worktrack_companies', JSON.stringify(data.data));
+                localStorage.setItem('worktrack_companies', JSON.stringify(normalized));
               } catch (e) {}
             }
           })
