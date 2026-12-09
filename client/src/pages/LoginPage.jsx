@@ -34,11 +34,24 @@ export default function LoginPage({ onShowToast }) {
     loginAsAdmin,
     loginAsEmployee,
     adminProfile,
+    companies,
+    companiesLoaded,
     activeCompany,
     createCompanyPortal
   } = useAuth();
 
   const [mainTab, setMainTab] = useState('employee'); // 'employee' | 'admin' | 'create_company'
+  const [hasInitializedTab, setHasInitializedTab] = useState(false);
+
+  // If no company portal exists initially, focus "+ New Portal" first
+  useEffect(() => {
+    if (companiesLoaded && !hasInitializedTab) {
+      if (companies.length === 0) {
+        setMainTab('create_company');
+      }
+      setHasInitializedTab(true);
+    }
+  }, [companiesLoaded, companies.length, hasInitializedTab]);
 
   // Employee Login form state
   const [identifier, setIdentifier] = useState('');
@@ -363,6 +376,19 @@ export default function LoginPage({ onShowToast }) {
 
         {/* Card Body */}
         <div className="p-6">
+          {companiesLoaded && companies.length === 0 && mainTab !== 'create_company' && (
+            <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center justify-between gap-2">
+              <span>No company portal exists yet. Create your first company portal to get started.</span>
+              <button
+                type="button"
+                onClick={() => { setMainTab('create_company'); setError(''); }}
+                className="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold shrink-0"
+              >
+                + New Portal
+              </button>
+            </div>
+          )}
+
           {error && (
             <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -446,7 +472,7 @@ export default function LoginPage({ onShowToast }) {
           )}
 
           {mainTab === 'admin' && (
-            /* TAB 2: EMPLOYER & ADMIN SIGN IN (Fixed Password, No Rename on Login Page) */
+            /* TAB 2: EMPLOYER & ADMIN SIGN IN (Fixed Password Authentication) */
             <div className="space-y-4">
               <div className="p-4 rounded-xl bg-purple-950/25 border border-purple-500/30 text-slate-200">
                 <div className="flex items-center gap-3 mb-2">

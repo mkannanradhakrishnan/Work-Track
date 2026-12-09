@@ -1,31 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiUrl } from '../services/api';
-import { User, Shield, Lock, ArrowRight, CheckCircle2, AlertCircle, Building2, Sparkles, X } from 'lucide-react';
+import { User, Shield, Lock, ArrowRight, AlertCircle, X } from 'lucide-react';
 
 export default function LoginModal({ isOpen, onClose, onShowToast }) {
-  const { loginAsAdmin, loginAsEmployee } = useAuth();
+  const { loginAsAdmin, loginAsEmployee, activeCompany } = useAuth();
   const [tab, setTab] = useState('employee'); // 'employee' | 'admin'
   const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('1234');
+  const [password, setPassword] = useState('');
+  const [adminIdentifier, setAdminIdentifier] = useState('admin@worktrack.co');
+  const [adminPassword, setAdminPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [quickEmployees, setQuickEmployees] = useState([]);
-
-  useEffect(() => {
-    if (isOpen) {
-      setError('');
-      // Fetch quick demo employees
-      fetch(apiUrl('/api/auth/quick-employees'))
-        .then(res => res.json())
-        .then(data => {
-          if (data.success && data.employees) {
-            setQuickEmployees(data.employees.slice(0, 8));
-          }
-        })
-        .catch(err => console.error('Failed to load quick employees', err));
-    }
-  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -35,87 +21,79 @@ export default function LoginModal({ isOpen, onClose, onShowToast }) {
       setError('Please enter your Employee ID, Email, or Phone number.');
       return;
     }
+    if (!password) {
+      setError('Please enter your PIN / Password.');
+      return;
+    }
     setLoading(true);
     setError('');
 
     const cleanId = identifier.trim().toLowerCase();
 
-    // 1. Try /api/auth/login
     try {
       const res = await fetch(apiUrl('/api/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier: cleanId, password })
       });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success && data.user) {
+      const data = await res.json();
+      if (res.ok && data.success && data.user) {
+        if (data.user.role === 'admin') {
+          loginAsAdmin(data.user);
+        } else {
           loginAsEmployee(data.user);
-          onShowToast?.(`Welcome back, ${data.user.name}!`);
-          onClose?.();
-          setLoading(false);
-          return;
         }
+        onShowToast?.(`Welcome back, ${data.user.name}!`);
+        onClose?.();
+        setLoading(false);
+        return;
       }
-    } catch (e) {
-      console.warn('Auth login fallback to /api/employees', e);
-    }
-
-    // 2. Fallback to /api/employees
-    try {
-      const res = await fetch(apiUrl('/api/employees'));
-      if (res.ok) {
-        const data = await res.json();
-        const list = data.data || [];
-        const match = list.find(emp =>
-          emp.id?.toLowerCase() === cleanId ||
-          emp.email?.toLowerCase() === cleanId ||
-          (emp.phone && emp.phone.replace(/\D/g, '') === cleanId.replace(/\D/g, '')) ||
-          emp.full_name?.toLowerCase().includes(cleanId)
-        );
-
-        if (match) {
-          loginAsEmployee({
-            role: 'employee',
-            id: match.id,
-            name: match.full_name,
-            email: match.email,
-            phone: match.phone,
-            department: match.department,
-            designation: match.designation,
-            salary_type: match.salary_type,
-            monthly_salary: match.monthly_salary,
-            salary_per_day: match.daily_rate,
-            standard_hours_per_day: match.standard_hours,
-            overtime_rate_per_hour: match.overtime_rate,
-            assigned_shift_id: match.assigned_shift_id,
-            status: match.status
-          });
-          onShowToast?.(`Welcome back, ${match.full_name}!`);
-          onClose?.();
-          setLoading(false);
-          return;
-        }
-      }
+      setError(data.error || `Invalid credentials for "${identifier}".`);
     } catch (err) {
-      console.warn(err);
+      console.warn('Auth login error', err);
+      setError('Authentication server is unreachable.');
     }
 
-    setError(`No employee found matching "${identifier}".`);
     setLoading(false);
   };
 
-  const handleQuickSelect = (emp) => {
-    loginAsEmployee(emp);
-    onShowToast?.(`Signed in as ${emp.full_name} (${emp.id})`);
-    onClose?.();
-  };
-
-  const handleAdminSubmit = (e) => {
+  const handleAdminSubmit = async (e) => {
     e?.preventDefault();
-    loginAsAdmin();
-    onShowToast?.('Logged in as Administrator (Alex Morgan)');
-    onClose?.();
+    if (!adminIdentifier.trim() || !adminPassword) {
+      setError('Please enter your administrator email and fixed password.');
+      return;
+    }
+    setLoading(true);
+    setError('');
+
+    try {
+      const res = await fetch(apiUrl('/api/auth/login'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          identifier: adminIdentifier.trim(),
+          password: adminPassword,
+          role: 'admin'
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.user) {
+        loginAsAdmin({
+          ...data.user,
+          company_id: activeCompany?.id,
+          company_name: activeCompany?.name
+        });
+        onShowToast?.(`Welcome back, ${data.user.name || 'Administrator'}!`);
+        onClose?.();
+      } else {
+        setError(data.error || 'Invalid administrator/employer credentials.');
+      }
+    } catch (err) {
+      console.warn('Admin login error', err);
+      setError('Authentication server is unreachable.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -192,7 +170,7 @@ export default function LoginModal({ isOpen, onClose, onShowToast }) {
                       type="text"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder="e.g. WT-001 or employee@zyrolix.co"
+                      placeholder="e.g. WT-001 or employee@company.co"
                       className="w-full pl-9 pr-3 py-2.5 bg-[#0B101D] border border-[#24334B] rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
                     />
                   </div>
@@ -208,11 +186,10 @@ export default function LoginModal({ isOpen, onClose, onShowToast }) {
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter 4-digit PIN (default: 1234)"
+                      placeholder="Enter PIN / Password"
                       className="w-full pl-9 pr-3 py-2.5 bg-[#0B101D] border border-[#24334B] rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
                     />
                   </div>
-                  <span className="text-[11px] text-slate-500 mt-1 block">Default demo PIN: 1234</span>
                 </div>
 
                 <button
@@ -234,31 +211,62 @@ export default function LoginModal({ isOpen, onClose, onShowToast }) {
               </div>
             </div>
           ) : (
-            <div className="space-y-4">
+            <form onSubmit={handleAdminSubmit} className="space-y-4">
               <div className="p-4 rounded-xl bg-purple-950/20 border border-purple-500/30 text-slate-200">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="w-10 h-10 rounded-full bg-purple-600 text-white font-bold flex items-center justify-center shadow-md">
-                    AM
+                    AD
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-white">Alex Morgan</h3>
-                    <p className="text-xs text-purple-300">System & HR Administrator</p>
+                    <h3 className="text-sm font-bold text-white">Employer & Admin Sign In</h3>
+                    <p className="text-xs text-purple-300">Workspace Administrator</p>
                   </div>
                 </div>
                 <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                  Administrator role gives complete access to the 10 management modules: Live Dashboard, 128 Employee records, Shift scheduling, Overtime approvals, SMS dispatch, and Monthly Payroll.
+                  Sign in with your administrator/employer email and fixed password to manage workforce attendance, shifts, overtime, and payroll.
                 </p>
               </div>
 
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                  Employer / Admin Email
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={adminIdentifier}
+                  onChange={(e) => setAdminIdentifier(e.target.value)}
+                  placeholder="admin@worktrack.co"
+                  className="w-full px-3 py-2.5 bg-[#0B101D] border border-[#24334B] rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                  Fixed Password
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                  <input
+                    type="password"
+                    required
+                    value={adminPassword}
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                    placeholder="Enter fixed administrator password"
+                    className="w-full pl-9 pr-3 py-2.5 bg-[#0B101D] border border-[#24334B] rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                  />
+                </div>
+              </div>
+
               <button
-                type="button"
-                onClick={handleAdminSubmit}
-                className="w-full py-2.5 px-4 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-purple-600/30"
+                type="submit"
+                disabled={loading}
+                className="w-full py-2.5 px-4 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-purple-600/30 disabled:opacity-50"
               >
-                Continue to Admin Dashboard
+                {loading ? 'Verifying...' : 'Sign In to Admin Dashboard'}
                 <ArrowRight className="w-4 h-4" />
               </button>
-            </div>
+            </form>
           )}
         </div>
       </div>

@@ -40,7 +40,10 @@ const executeRoute = async (router, method, url, body = {}, query = {}) => {
 };
 
 try {
-  console.log(`[DB Check] Initial portal employees=${database.employees.length}, shifts=${database.shifts.length}, attendance=${database.attendance.length}`);
+  console.log(`[DB Check] Initial portal companies=${database.companies.length}, employers=${database.employers.length}, employees=${database.employees.length}, shifts=${database.shifts.length}, attendance=${database.attendance.length}`);
+  if (database.companies.length !== 0 || database.employers.length !== 0) {
+    throw new Error(`Expected 0 initial company portals and 0 employers, got companies=${database.companies.length}, employers=${database.employers.length}`);
+  }
   if (database.employees.length !== 0 || database.attendance.length !== 0 || database.payroll.length !== 0) {
     throw new Error(`Expected empty initial portal data, got employees=${database.employees.length}`);
   }
@@ -51,7 +54,19 @@ try {
   if (emptyDashRes.data?.data?.metrics?.totalEmployees?.value !== 0) {
     throw new Error(`Expected 0 totalEmployees on empty dashboard, got ${emptyDashRes.data?.data?.metrics?.totalEmployees?.value}`);
   }
-  console.log(`✓ Test 1 Passed: Portal starts cleanly with 0 sample records, 4 shifts, and fixed admin password.`);
+  const createdPortal = db.createCompanyPortal({
+    name: 'Test Portal Corp',
+    code: 'TEST',
+    industry: 'Software',
+    currency: 'USD',
+    adminName: 'Test Owner',
+    adminEmail: 'owner@testportal.com',
+    adminPhone: '+15550001111'
+  });
+  if (!createdPortal?.company?.id || createdPortal.admin?.password !== database.settings.admin_password) {
+    throw new Error('Expected createCompanyPortal to create company and admin with fixed initial password');
+  }
+  console.log(`✓ Test 1 Passed: Portal starts cleanly with 0 companies/employers/sample records, 4 shifts, fixed admin password, and + New Portal creation.`);
 
   // 2. Test Time Parsing & Formatting
   const mins9am = parseTimeToMinutes('09:00 AM');
@@ -354,6 +369,8 @@ try {
   if (initialSnapshot !== null) {
     fs.writeFileSync(DB_FILE, initialSnapshot, 'utf-8');
   } else {
+    database.companies = [];
+    database.employers = [];
     database.employees = [];
     database.attendance = [];
     database.overtime = [];

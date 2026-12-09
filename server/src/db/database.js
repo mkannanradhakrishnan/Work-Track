@@ -129,40 +129,11 @@ function ensureDataDirectory() {
 }
 
 function getDefaultEmployers() {
-  return [
-    {
-      id: 'emp-admin-01',
-      company_id: 'comp-acme-default',
-      company_name: 'Zyrolix',
-      name: 'Alex Morgan',
-      email: 'admin@worktrack.co',
-      phone: '',
-      title: 'Workspace Administrator',
-      access_level: 'Super Admin',
-      permissions: ['all'],
-      password: defaultSettings.admin_password,
-      created_at: '2026-01-01'
-    }
-  ];
+  return [];
 }
 
 function getDefaultCompanies() {
-  return [
-    {
-      id: 'comp-acme-default',
-      code: 'ZYRO',
-      name: 'Zyrolix',
-      industry: 'Information Technology & Services',
-      currency: 'USD',
-      currency_symbol: '$',
-      email: 'zyrolix26@gmail.com',
-      phone: '+1 (212) 555-0100',
-      address: 'Punjai Puliyampatti , Erode',
-      country: 'India',
-      is_default: true,
-      created_at: '2026-01-01'
-    }
-  ];
+  return [];
 }
 
 function normalizeDefaultCompanyRecord(comp) {
@@ -197,8 +168,8 @@ function loadLocalSeedOrJson() {
         smsLogs: Array.isArray(parsed.smsLogs) ? parsed.smsLogs : [],
         activities: Array.isArray(parsed.activities) ? parsed.activities : [],
         messages: Array.isArray(parsed.messages) ? parsed.messages : [],
-        employers: parsed.employers?.length ? parsed.employers : getDefaultEmployers(),
-        companies: parsed.companies?.length ? parsed.companies.map(normalizeDefaultCompanyRecord) : getDefaultCompanies()
+        employers: Array.isArray(parsed.employers) ? parsed.employers : [],
+        companies: Array.isArray(parsed.companies) ? parsed.companies.map(normalizeDefaultCompanyRecord) : []
       };
     } catch (e) {
       console.error('Failed to parse local data file. Using default seed data.', e);
@@ -1038,10 +1009,9 @@ async function ensureMySqlTables(pool) {
 }
 
 async function seedMySqlIfEmpty(pool) {
-  const [[compCountRow]] = await pool.execute('SELECT COUNT(*) AS cnt FROM companies');
   const [[shiftCountRow]] = await pool.execute('SELECT COUNT(*) AS cnt FROM shifts');
 
-  const needsInitialSeed = compCountRow.cnt === 0 && shiftCountRow.cnt === 0;
+  const needsInitialSeed = shiftCountRow.cnt === 0;
   if (!needsInitialSeed) return;
 
   console.log('[MySQL] Empty database detected. Seeding initial WorkTrack tables into MySQL...');
@@ -1477,10 +1447,9 @@ export const db = {
   // Employers & Access Levels
   getEmployers: () => {
     const data = loadDatabase();
-    if (!data.employers) {
-      data.employers = getDefaultEmployers();
+    if (!Array.isArray(data.employers)) {
+      data.employers = [];
       saveDatabase();
-      syncToMySql(pool => upsertEmployerMySql(pool, data.employers[0]));
     }
     return data.employers;
   },
@@ -1499,13 +1468,12 @@ export const db = {
     return saved;
   },
 
-  // Companies & Multi-Tenant Portals
+  // Companies & Multi-Tenant Portals (no company portal exists initially)
   getCompanies: () => {
     const data = loadDatabase();
-    if (!data.companies || data.companies.length === 0) {
-      data.companies = getDefaultCompanies();
+    if (!Array.isArray(data.companies)) {
+      data.companies = [];
       saveDatabase();
-      syncToMySql(pool => upsertCompanyMySql(pool, data.companies[0]));
     }
     return data.companies;
   },
@@ -1572,14 +1540,31 @@ export const db = {
       title: 'Managing Director & Workspace Owner',
       access_level: 'Super Admin',
       permissions: ['dashboard', 'employees', 'attendance', 'shifts', 'overtime', 'payroll', 'leaves', 'sms', 'reports', 'settings'],
+      password: data.settings?.admin_password || defaultSettings.admin_password,
       created_at: new Date().toISOString()
     };
     if (!data.employers) data.employers = [];
     data.employers.unshift(newAdmin);
 
+    if (data.companies.length === 1) {
+      data.settings = {
+        ...data.settings,
+        company_name: newCompany.name,
+        company_email: newCompany.email,
+        phone_number: newCompany.phone || data.settings?.phone_number || '',
+        currency: newCompany.currency,
+        currency_symbol: newCompany.currency_symbol,
+        admin_name: newAdmin.name,
+        admin_email: newAdmin.email
+      };
+    }
+
     syncToMySql(async (pool) => {
       await upsertCompanyMySql(pool, newCompany);
       await upsertEmployerMySql(pool, newAdmin);
+      if (data.companies.length === 1) {
+        await upsertSettingsMySql(pool, data.settings);
+      }
     });
 
     db.addActivity(

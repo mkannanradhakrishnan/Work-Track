@@ -3,25 +3,8 @@ import { apiUrl } from '../services/api';
 
 const AuthContext = createContext();
 
-const DEFAULT_COMPANY = {
-  id: 'comp-acme-default',
-  code: 'ZYRO',
-  name: 'Zyrolix',
-  industry: 'Information Technology & Services',
-  currency: 'USD',
-  currency_symbol: '$',
-  email: 'zyrolix26@gmail.com',
-  phone: '+1 (212) 555-0100',
-  address: 'Punjai Puliyampatti , Erode',
-  is_default: true
-};
-
 function normalizeCompany(comp) {
-  if (!comp) return DEFAULT_COMPANY;
-  if (comp.id === 'comp-acme-default' && (comp.name === 'Acme Technologies' || comp.code === 'ACME')) {
-    return { ...comp, ...DEFAULT_COMPANY };
-  }
-  return comp;
+  return comp || null;
 }
 
 export function AuthProvider({ children }) {
@@ -30,27 +13,28 @@ export function AuthProvider({ children }) {
     return window.location.pathname || '/';
   });
 
-  // Multi-Company Management
+  // Multi-Company Management (no company portal exists initially)
   const [companies, setCompanies] = useState(() => {
     try {
       const saved = localStorage.getItem('worktrack_companies');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed.map(normalizeCompany);
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {}
-    return [DEFAULT_COMPANY];
+    return [];
   });
+  const [companiesLoaded, setCompaniesLoaded] = useState(false);
 
   const [activeCompany, setActiveCompany] = useState(() => {
     try {
       const saved = localStorage.getItem('worktrack_active_company');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && parsed.id) return normalizeCompany(parsed);
+        if (parsed && parsed.id) return parsed;
       }
     } catch (e) {}
-    return DEFAULT_COMPANY;
+    return null;
   });
 
   // Admin Profile
@@ -99,35 +83,43 @@ export function AuthProvider({ children }) {
         return res.json();
       })
       .then(data => {
-        if (data.success && data.data && data.data.length > 0) {
-          const normalized = data.data.map(normalizeCompany);
+        if (data.success && Array.isArray(data.data)) {
+          const normalized = data.data.map(normalizeCompany).filter(Boolean);
           setCompanies(normalized);
           setActiveCompany(prev => {
-            const matched = normalized.find(c => c.id === prev?.id) || normalized[0];
+            const matched = prev ? normalized.find(c => c.id === prev.id) : null;
+            const next = matched || normalized[0] || null;
             try {
-              localStorage.setItem('worktrack_active_company', JSON.stringify(matched));
+              if (next) localStorage.setItem('worktrack_active_company', JSON.stringify(next));
+              else localStorage.removeItem('worktrack_active_company');
             } catch (e) {}
-            return matched;
+            return next;
           });
           try {
             localStorage.setItem('worktrack_companies', JSON.stringify(normalized));
           } catch (e) {}
         }
+        setCompaniesLoaded(true);
       })
       .catch(() => {
         // Fallback to /api/auth/companies
         fetch(apiUrl('/api/auth/companies'))
           .then(res => res.json())
           .then(data => {
-            if (data.success && data.data) {
-              const normalized = data.data.map(normalizeCompany);
+            if (data.success && Array.isArray(data.data)) {
+              const normalized = data.data.map(normalizeCompany).filter(Boolean);
               setCompanies(normalized);
+              setActiveCompany(prev => {
+                const matched = prev ? normalized.find(c => c.id === prev.id) : null;
+                return matched || normalized[0] || null;
+              });
               try {
                 localStorage.setItem('worktrack_companies', JSON.stringify(normalized));
               } catch (e) {}
             }
           })
-          .catch(() => {});
+          .catch(() => {})
+          .finally(() => setCompaniesLoaded(true));
       });
   }, []);
 
@@ -376,6 +368,7 @@ export function AuthProvider({ children }) {
         currentUser,
         currentPath,
         companies,
+        companiesLoaded,
         activeCompany,
         switchCompany,
         createCompanyPortal,
