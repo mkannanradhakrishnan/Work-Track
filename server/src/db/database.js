@@ -21,23 +21,36 @@ const DATA_DIR = path.resolve(__dirname, '../../data');
 const DB_FILE = path.join(DATA_DIR, 'worktrack_db.json');
 const MYSQL_SCHEMA_FILE = path.join(__dirname, 'mysql_schema.sql');
 
-// MySQL Configuration (from environment variables)
+// MySQL Configuration (supports local, cloud, Railway, Aiven, RDS, etc.)
 function getMySqlConfig() {
-  const host = process.env.MYSQL_HOST || '127.0.0.1';
-  const port = Number(process.env.MYSQL_PORT || 3306);
-  const user = process.env.MYSQL_USER || 'root';
-  const password = process.env.MYSQL_PASSWORD ?? '';
-  const database = process.env.MYSQL_DATABASE || 'worktrack_db';
+  const uri = process.env.MYSQL_URL || process.env.DATABASE_URL || process.env.MYSQL_PUBLIC_URL || null;
+  const host = process.env.MYSQL_HOST || process.env.MYSQLHOST || '127.0.0.1';
+  const port = Number(process.env.MYSQL_PORT || process.env.MYSQLPORT || 3306);
+  const user = process.env.MYSQL_USER || process.env.MYSQLUSER || 'root';
+  const password = process.env.MYSQL_PASSWORD ?? process.env.MYSQLPASSWORD ?? '';
+  const database = process.env.MYSQL_DATABASE || process.env.MYSQLDATABASE || 'worktrack_db';
   const connectionLimit = Number(process.env.MYSQL_CONNECTION_LIMIT || 10);
+  const connectTimeout = Number(process.env.MYSQL_CONNECT_TIMEOUT || 15000);
+
+  const sslRequested =
+    process.env.MYSQL_SSL === 'true' ||
+    process.env.MYSQL_SSL === 'require' ||
+    (uri && /ssl(-mode)?=(required|true|verify)/i.test(uri));
+
+  const ssl = sslRequested
+    ? { rejectUnauthorized: process.env.MYSQL_SSL_REJECT_UNAUTHORIZED === 'true' }
+    : undefined;
 
   return {
-    uri: process.env.MYSQL_URL || process.env.DATABASE_URL || null,
+    uri,
     host,
     port,
     user,
     password,
     database,
-    connectionLimit
+    connectionLimit,
+    connectTimeout,
+    ssl
   };
 }
 
@@ -127,6 +140,7 @@ function getDefaultEmployers() {
       title: 'Workspace Administrator',
       access_level: 'Super Admin',
       permissions: ['all'],
+      password: defaultSettings.admin_password,
       created_at: '2026-01-01'
     }
   ];
@@ -171,16 +185,18 @@ function loadLocalSeedOrJson() {
       const raw = fs.readFileSync(DB_FILE, 'utf-8');
       const parsed = JSON.parse(raw);
       return {
-        settings: parsed.settings ? { ...defaultSettings, ...parsed.settings } : { ...defaultSettings },
+        settings: parsed.settings
+          ? { ...defaultSettings, ...parsed.settings, admin_password: parsed.settings.admin_password || defaultSettings.admin_password }
+          : { ...defaultSettings },
         shifts: parsed.shifts?.length ? parsed.shifts : [...defaultShifts],
-        employees: parsed.employees?.length ? parsed.employees : generateFullEmployeeList(),
-        attendance: parsed.attendance || [...defaultAttendance],
-        overtime: parsed.overtime || [...defaultOvertime],
-        leaves: parsed.leaves || [...defaultLeaves],
-        payroll: parsed.payroll || [...defaultPayroll],
-        smsLogs: parsed.smsLogs || [...defaultSmsLogs],
-        activities: parsed.activities || [...defaultActivities],
-        messages: parsed.messages || [...defaultMessages],
+        employees: Array.isArray(parsed.employees) ? parsed.employees : [],
+        attendance: Array.isArray(parsed.attendance) ? parsed.attendance : [],
+        overtime: Array.isArray(parsed.overtime) ? parsed.overtime : [],
+        leaves: Array.isArray(parsed.leaves) ? parsed.leaves : [],
+        payroll: Array.isArray(parsed.payroll) ? parsed.payroll : [],
+        smsLogs: Array.isArray(parsed.smsLogs) ? parsed.smsLogs : [],
+        activities: Array.isArray(parsed.activities) ? parsed.activities : [],
+        messages: Array.isArray(parsed.messages) ? parsed.messages : [],
         employers: parsed.employers?.length ? parsed.employers : getDefaultEmployers(),
         companies: parsed.companies?.length ? parsed.companies.map(normalizeDefaultCompanyRecord) : getDefaultCompanies()
       };
@@ -1022,11 +1038,10 @@ async function ensureMySqlTables(pool) {
 }
 
 async function seedMySqlIfEmpty(pool) {
-  const [[empCountRow]] = await pool.execute('SELECT COUNT(*) AS cnt FROM employees');
   const [[compCountRow]] = await pool.execute('SELECT COUNT(*) AS cnt FROM companies');
   const [[shiftCountRow]] = await pool.execute('SELECT COUNT(*) AS cnt FROM shifts');
 
-  const needsInitialSeed = empCountRow.cnt === 0 && compCountRow.cnt === 0 && shiftCountRow.cnt === 0;
+  const needsInitialSeed = compCountRow.cnt === 0 && shiftCountRow.cnt === 0;
   if (!needsInitialSeed) return;
 
   console.log('[MySQL] Empty database detected. Seeding initial WorkTrack tables into MySQL...');
@@ -1155,42 +1170,61 @@ export async function initDatabase() {
   dbStatus.host = cfg.host;
   dbStatus.port = cfg.port;
   dbStatus.database = cfg.database;
+  dbStatus.ssl = Boolean(cfg.ssl);
 
-  try {
+  const createConfiguredPool = () => {
     if (cfg.uri) {
-      mysqlPool = mysql.createPool({
+      return mysql.createPool({
         uri: cfg.uri,
         waitForConnections: true,
         connectionLimit: cfg.connectionLimit,
-        decimalNumbers: true
-      });
-    } else {
-      // Ensure target MySQL database exists before opening pool
-      const bootstrapConn = await mysql.createConnection({
-        host: cfg.host,
-        port: cfg.port,
-        user: cfg.user,
-        password: cfg.password,
-        connectTimeout: 4000
-      });
-      await bootstrapConn.execute(
-        `CREATE DATABASE IF NOT EXISTS \`${cfg.database.replace(/`/g, '')}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
-      );
-      await bootstrapConn.end();
-
-      mysqlPool = mysql.createPool({
-        host: cfg.host,
-        port: cfg.port,
-        user: cfg.user,
-        password: cfg.password,
-        database: cfg.database,
-        waitForConnections: true,
-        connectionLimit: cfg.connectionLimit,
-        decimalNumbers: true
+        connectTimeout: cfg.connectTimeout,
+        decimalNumbers: true,
+        ...(cfg.ssl ? { ssl: cfg.ssl } : {})
       });
     }
+    return mysql.createPool({
+      host: cfg.host,
+      port: cfg.port,
+      user: cfg.user,
+      password: cfg.password,
+      database: cfg.database,
+      waitForConnections: true,
+      connectionLimit: cfg.connectionLimit,
+      connectTimeout: cfg.connectTimeout,
+      decimalNumbers: true,
+      ...(cfg.ssl ? { ssl: cfg.ssl } : {})
+    });
+  };
 
-    await mysqlPool.execute('SELECT 1');
+  try {
+    mysqlPool = createConfiguredPool();
+
+    try {
+      await mysqlPool.execute('SELECT 1');
+    } catch (firstErr) {
+      // Only try creating the database if it doesn't exist yet (avoids failing on hosted DBs without global CREATE DATABASE privilege)
+      if (!cfg.uri && firstErr.code === 'ER_BAD_DB_ERROR') {
+        await mysqlPool.end().catch(() => {});
+        const bootstrapConn = await mysql.createConnection({
+          host: cfg.host,
+          port: cfg.port,
+          user: cfg.user,
+          password: cfg.password,
+          connectTimeout: cfg.connectTimeout,
+          ...(cfg.ssl ? { ssl: cfg.ssl } : {})
+        });
+        await bootstrapConn.execute(
+          `CREATE DATABASE IF NOT EXISTS \`${cfg.database.replace(/`/g, '')}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+        );
+        await bootstrapConn.end();
+        mysqlPool = createConfiguredPool();
+        await mysqlPool.execute('SELECT 1');
+      } else {
+        throw firstErr;
+      }
+    }
+
     await ensureMySqlTables(mysqlPool);
     await seedMySqlIfEmpty(mysqlPool);
     await hydrateCacheFromMySql(mysqlPool);
@@ -1200,9 +1234,12 @@ export async function initDatabase() {
     dbStatus.lastSync = new Date().toISOString();
     dbStatus.error = null;
 
-    console.log(`[MySQL] Connected to ${cfg.host}:${cfg.port}/${cfg.database} (${dbCache.employees.length} employees loaded).`);
+    console.log(`[MySQL] Connected to ${cfg.uri ? 'external MYSQL_URL' : `${cfg.host}:${cfg.port}/${cfg.database}`} (${dbCache.employees.length} employees loaded).`);
     return dbCache;
   } catch (err) {
+    if (mysqlPool) {
+      await mysqlPool.end().catch(() => {});
+    }
     mysqlPool = null;
     dbStatus.engine = 'json-fallback';
     dbStatus.mysqlConnected = false;
@@ -1218,6 +1255,16 @@ export async function initDatabase() {
     );
     return loadDatabase();
   }
+}
+
+export async function syncFromMySql() {
+  if (!mysqlPool || !dbStatus.mysqlConnected) {
+    return initDatabase();
+  }
+  await Promise.allSettled([...pendingWrites]);
+  await hydrateCacheFromMySql(mysqlPool);
+  dbStatus.lastSync = new Date().toISOString();
+  return dbCache;
 }
 
 export async function closeDatabase() {
@@ -1243,6 +1290,7 @@ export function loadDatabase() {
 
 export function saveDatabase() {
   if (!dbCache) return;
+  if (dbStatus.mysqlConnected && process.env.MYSQL_DISABLE_JSON_CACHE === 'true') return;
   ensureDataDirectory();
   try {
     fs.writeFileSync(DB_FILE, JSON.stringify(dbCache, null, 2), 'utf-8');
@@ -1256,6 +1304,7 @@ export const db = {
   get: () => loadDatabase(),
   save: () => saveDatabase(),
   init: initDatabase,
+  syncFromMySql,
   close: closeDatabase,
   flush: async () => {
     await Promise.allSettled([...pendingWrites]);

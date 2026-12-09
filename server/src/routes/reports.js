@@ -13,20 +13,15 @@ router.get('/analytics', (req, res) => {
     const attendance = db.getAttendance().filter(a => a.date.startsWith(month));
     const overtime = db.getOvertime().filter(o => o.date.startsWith(month));
 
-    // Department statistics
+    // Department statistics from real employees and attendance
     const departments = ['Engineering', 'Product', 'Design', 'Operations', 'Finance', 'Support', 'Human Resources'];
     const deptStats = departments.map(dName => {
       const deptEmployees = employees.filter(e => e.department.toLowerCase() === dName.toLowerCase());
       const total = deptEmployees.length;
-
-      // Realistic rates aligned with Screen 7
-      let rate = 95;
-      if (dName === 'Engineering') rate = 98;
-      else if (dName === 'Product') rate = 96;
-      else if (dName === 'Design') rate = 95;
-      else if (dName === 'Operations') rate = 93;
-      else if (dName === 'Finance') rate = 99;
-      else if (dName === 'Support') rate = 94;
+      const deptIds = new Set(deptEmployees.map(e => e.id));
+      const deptAtt = attendance.filter(a => deptIds.has(a.employee_id));
+      const deptPresent = deptAtt.filter(a => a.status === 'Present' || a.status === 'Late Entry').length;
+      const rate = deptAtt.length > 0 ? Math.round((deptPresent / deptAtt.length) * 100) : 0;
 
       return {
         department: dName,
@@ -35,27 +30,33 @@ router.get('/analytics', (req, res) => {
       };
     });
 
-    // Attendance Trend Days for Month
-    const trendData = [
-      { date: '01 Oct', rate: 95.8, present: 122, absent: 6 },
-      { date: '04 Oct', rate: 94.2, present: 120, absent: 8 },
-      { date: '07 Oct', rate: 96.5, present: 123, absent: 5 },
-      { date: '11 Oct', rate: 93.8, present: 119, absent: 9 },
-      { date: '14 Oct', rate: 97.2, present: 124, absent: 4 },
-      { date: '18 Oct', rate: 94.6, present: 121, absent: 7 },
-      { date: '21 Oct', rate: 96.8, present: 123, absent: 5 },
-      { date: '25 Oct', rate: 95.0, present: 121, absent: 7 },
-      { date: '28 Oct', rate: 97.5, present: 125, absent: 3 },
-      { date: '31 Oct', rate: 96.2, present: 123, absent: 5 }
-    ];
+    // Attendance Trend Days for Month from actual attendance records
+    const datesMap = new Map();
+    attendance.forEach(a => {
+      if (!datesMap.has(a.date)) datesMap.set(a.date, { present: 0, absent: 0 });
+      const entry = datesMap.get(a.date);
+      if (a.status === 'Present' || a.status === 'Late Entry') entry.present++;
+      else if (a.status === 'Absent') entry.absent++;
+    });
+    const trendData = Array.from(datesMap.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([d, counts]) => {
+        const tot = counts.present + counts.absent;
+        return {
+          date: d,
+          rate: tot > 0 ? Number(((counts.present / tot) * 100).toFixed(1)) : 0,
+          present: counts.present,
+          absent: counts.absent
+        };
+      });
 
-    // Employee-wise statistics table matching Screen 7
+    // Employee-wise statistics table from real records
     let employeeStats = employees.map(emp => {
       const empPay = payroll.find(p => p.employee_id === emp.id);
       const empAtt = attendance.filter(a => a.employee_id === emp.id);
-      const presentCount = empPay ? empPay.present_days : (empAtt.filter(a => a.status === 'Present').length || 21);
+      const presentCount = empPay ? empPay.present_days : empAtt.filter(a => a.status === 'Present' || a.status === 'Late Entry').length;
       const totalWorkdays = empPay ? empPay.working_days_in_month : 22;
-      const rate = Number(((presentCount / totalWorkdays) * 100).toFixed(1));
+      const rate = totalWorkdays > 0 ? Number(((presentCount / totalWorkdays) * 100).toFixed(1)) : 0;
       const otHrs = empPay ? `${empPay.ot_hours} h` : '0.0 h';
       const netPay = empPay ? empPay.net_salary : (emp.salary_type === 'daily' ? emp.daily_rate * presentCount : emp.monthly_salary);
 
@@ -76,12 +77,15 @@ router.get('/analytics', (req, res) => {
       employeeStats = employeeStats.filter(e => e.department.toLowerCase() === department.toLowerCase());
     }
 
+    const totalAttPresent = attendance.filter(a => a.status === 'Present' || a.status === 'Late Entry').length;
+    const overallRate = attendance.length > 0 ? Number(((totalAttPresent / attendance.length) * 100).toFixed(1)) : 0;
+
     res.json({
       success: true,
       data: {
-        overallRate: 96.2,
-        trendGrowth: '+1.4% vs Sep',
-        monthName: 'October 2026',
+        overallRate,
+        trendGrowth: employees.length === 0 ? 'No data yet' : 'Current period',
+        monthName: month,
         trend: trendData,
         departmentRates: deptStats,
         employeeStats
@@ -131,16 +135,16 @@ router.get('/type/:reportType', (req, res) => {
             department: emp.department,
             shift: shift.name,
             totalWorkdays: 22,
-            presentDays: present || 21,
+            presentDays: present,
             lateDays: late,
             absentDays: absent,
             halfDays: halfDay,
-            attendanceRate: `${Math.round(((present || 21) / 22) * 100)}%`
+            attendanceRate: `${Math.round((present / 22) * 100)}%`
           };
         });
         summary = {
           totalStaff: deptFilteredEmployees.length,
-          avgRate: '95.8%',
+          avgRate: reportData.length > 0 ? `${Math.round(reportData.reduce((s, r) => s + parseInt(r.attendanceRate, 10), 0) / reportData.length)}%` : '0%',
           totalLateCount: reportData.reduce((s, r) => s + r.lateDays, 0),
           totalAbsences: reportData.reduce((s, r) => s + r.absentDays, 0)
         };
@@ -161,7 +165,7 @@ router.get('/type/:reportType', (req, res) => {
             id: att.employee_id,
             name: emp?.full_name || 'Unknown',
             department: emp?.department || '',
-            shift: shift.name,
+            shift: shift?.name || 'General Shift',
             date: att.date,
             phone: emp?.phone || 'N/A',
             notes: att.notes || 'Unexcused absence',
@@ -169,25 +173,6 @@ router.get('/type/:reportType', (req, res) => {
             smsSentAt: smsLog?.sent_at ? new Date(smsLog.sent_at).toLocaleTimeString() : 'N/A'
           };
         });
-
-        // If sample list is empty, provide current day absences
-        if (reportData.length === 0) {
-          const sampleAbsentees = deptFilteredEmployees.slice(0, 8);
-          reportData = sampleAbsentees.map(emp => {
-            const shift = shifts.find(s => s.id === emp.assigned_shift_id) || shifts[0];
-            return {
-              id: emp.id,
-              name: emp.full_name,
-              department: emp.department,
-              shift: shift.name,
-              date: targetDate,
-              phone: emp.phone || '+1 (555) 000-0000',
-              notes: 'Unexcused shift absence',
-              smsStatus: 'Sent',
-              smsSentAt: '09:30 AM'
-            };
-          });
-        }
 
         summary = {
           totalAbsent: reportData.length,
@@ -208,28 +193,20 @@ router.get('/type/:reportType', (req, res) => {
             name: emp?.full_name || 'Unknown',
             department: emp?.department || '',
             date: att.date,
-            shift: shift.name,
-            scheduledStart: shift.start_time,
+            shift: shift?.name || 'General Shift',
+            scheduledStart: shift?.start_time || '09:00',
             actualCheckIn: att.check_in,
-            graceAllowed: `${shift.grace_period_mins || 15} min`,
+            graceAllowed: `${shift?.grace_period_mins || 15} min`,
             lateMinutes: att.late_minutes,
             status: att.status,
             notes: att.notes || 'Arrived after grace threshold'
           };
         });
 
-        if (reportData.length === 0) {
-          reportData = [
-            { id: 'WT-003', name: 'Daniel Kim', department: 'Engineering', date: '2026-11-13', shift: 'Morning Shift', scheduledStart: '06:00', actualCheckIn: '06:22 AM', graceAllowed: '15 min', lateMinutes: 22, status: 'Late Entry', notes: 'Traffic delay on freeway' },
-            { id: 'WT-008', name: 'Ava Johnson', department: 'Human Resources', date: '2026-11-13', shift: 'General Shift', scheduledStart: '09:00', actualCheckIn: '09:18 AM', graceAllowed: '15 min', lateMinutes: 18, status: 'Late Entry', notes: 'Subway line signal disruption' },
-            { id: 'WT-013', name: 'Benjamin Taylor', department: 'Engineering', date: '2026-11-12', shift: 'Night Shift', scheduledStart: '22:00', actualCheckIn: '10:25 PM', graceAllowed: '15 min', lateMinutes: 25, status: 'Late Entry', notes: 'Late arrival - weather' }
-          ];
-        }
-
         summary = {
           totalLateIncidents: reportData.length,
-          avgLateMins: Math.round(reportData.reduce((s, r) => s + r.lateMinutes, 0) / (reportData.length || 1)),
-          topOffendingDept: 'Engineering'
+          avgLateMins: reportData.length > 0 ? Math.round(reportData.reduce((s, r) => s + r.lateMinutes, 0) / reportData.length) : 0,
+          topOffendingDept: reportData[0]?.department || '—'
         };
         break;
       }

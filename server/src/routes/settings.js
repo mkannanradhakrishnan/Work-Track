@@ -1,7 +1,32 @@
 import express from 'express';
-import { db } from '../db/database.js';
+import { db, getDatabaseStatus, syncFromMySql } from '../db/database.js';
 
 const router = express.Router();
+
+// GET external MySQL connection & sync status
+router.get('/database-status', (req, res) => {
+  try {
+    res.json({ success: true, database: getDatabaseStatus() });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// POST re-hydrate portal data from external MySQL database
+router.post('/sync-mysql', async (req, res) => {
+  try {
+    await syncFromMySql();
+    res.json({
+      success: true,
+      database: getDatabaseStatus(),
+      message: getDatabaseStatus().mysqlConnected
+        ? 'Portal data synchronized with external MySQL database.'
+        : 'MySQL is currently unreachable; using local fallback storage.'
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
 
 // GET all settings
 router.get('/', (req, res) => {

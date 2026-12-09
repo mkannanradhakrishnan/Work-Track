@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-export default function Sidebar({ activeTab, setActiveTab, leaveBadgeCount = 6 }) {
+export default function Sidebar({ activeTab, setActiveTab, leaveBadgeCount = 0 }) {
   const { currentUser, isEmployee, loginAsAdmin, setIsLoginModalOpen, logout, activeCompany } = useAuth();
 
   const adminMenuItems = [

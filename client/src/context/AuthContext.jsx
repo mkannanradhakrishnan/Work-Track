@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { apiUrl } from '../services/api';
 
 const AuthContext = createContext();
 
@@ -92,7 +93,7 @@ export function AuthProvider({ children }) {
 
   // Fetch registered companies on mount
   useEffect(() => {
-    fetch('/api/companies')
+    fetch(apiUrl('/api/companies'))
       .then(res => {
         if (!res.ok) throw new Error('Not ok');
         return res.json();
@@ -115,7 +116,7 @@ export function AuthProvider({ children }) {
       })
       .catch(() => {
         // Fallback to /api/auth/companies
-        fetch('/api/auth/companies')
+        fetch(apiUrl('/api/auth/companies'))
           .then(res => res.json())
           .then(data => {
             if (data.success && data.data) {
@@ -175,7 +176,7 @@ export function AuthProvider({ children }) {
 
     // Try API endpoints with resilient fallback
     try {
-      const res = await fetch('/api/companies/create', {
+      const res = await fetch(apiUrl('/api/companies/create'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
@@ -186,7 +187,7 @@ export function AuthProvider({ children }) {
         if (data.admin) serverAdmin = data.admin;
       } else {
         // Fallback to /api/auth/create-company
-        const authRes = await fetch('/api/auth/create-company', {
+        const authRes = await fetch(apiUrl('/api/auth/create-company'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(formData)
@@ -315,7 +316,7 @@ export function AuthProvider({ children }) {
     };
 
     try {
-      await fetch('/api/auth/add-employer', {
+      await fetch(apiUrl('/api/auth/add-employer'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(employerData)

@@ -20,11 +20,11 @@ import Modal from '../components/Modal';
 export default function LeaveManagement({ onShowToast, onBadgeUpdate }) {
   const [leaves, setLeaves] = useState([]);
   const [stats, setStats] = useState({
-    onLeaveToday: 8,
-    pendingCount: 6,
-    approvedCount: 14,
-    approvedDays: 28,
-    declinedCount: 2
+    onLeaveToday: 0,
+    pendingCount: 0,
+    approvedCount: 0,
+    approvedDays: 0,
+    declinedCount: 0
   });
   const [employeeBalances, setEmployeeBalances] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -204,32 +204,32 @@ export default function LeaveManagement({ onShowToast, onBadgeUpdate }) {
         </div>
       </div>
 
-      {/* 4 Stat Cards Row - Exactly matches Screen 6 */}
+      {/* 4 Stat Cards Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="On leave today"
-          value={stats.onLeaveToday || 8}
-          subtext="Across 5 departments"
+          value={stats.onLeaveToday ?? 0}
+          subtext="Currently away"
           trendType="neutral"
           dotColor="bg-blue-400"
         />
         <StatCard
           title="Pending requests"
-          value={stats.pendingCount || 6}
+          value={stats.pendingCount ?? 0}
           subtext="Awaiting your approval"
           trendType="amber"
           dotColor="bg-amber-400"
         />
         <StatCard
           title="Approved this month"
-          value={stats.approvedCount || 14}
-          subtext={`${stats.approvedDays || 28} leave days approved`}
+          value={stats.approvedCount ?? 0}
+          subtext={`${stats.approvedDays ?? 0} leave days approved`}
           trendType="positive"
           dotColor="bg-emerald-400"
         />
         <StatCard
           title="Declined this month"
-          value={stats.declinedCount || 2}
+          value={stats.declinedCount ?? 0}
           subtext="Employees notified"
           trendType="negative"
           dotColor="bg-rose-400"

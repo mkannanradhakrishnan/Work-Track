@@ -387,45 +387,16 @@ router.post('/forgot-password/reset-password', (req, res) => {
 router.post('/login', (req, res) => {
   try {
     const { identifier, password, role, admin_name, admin_role_title } = req.body;
-
-    // Check if Admin Login
-    if (
-      role === 'admin' ||
-      identifier?.toLowerCase() === 'admin' ||
-      identifier?.toLowerCase() === 'alex.morgan@worktrack.co' ||
-      identifier?.toLowerCase() === 'admin@worktrack.co'
-    ) {
-      const settings = db.getSettings();
-      if (settings.admin_password && password && settings.admin_password !== password) {
-        return res.status(401).json({
-          success: false,
-          error: 'Invalid admin password. Please check your credentials or click "Forgot Password".'
-        });
-      }
-
-      const finalName = admin_name || settings.admin_name || 'HR & Workspace Admin';
-      const finalRole = admin_role_title || settings.admin_role_title || 'HR & Operations Director';
-      const finalEmail = identifier && identifier.includes('@') ? identifier : (settings.admin_email || 'admin@worktrack.co');
-
-      return res.json({
-        success: true,
-        user: {
-          role: 'admin',
-          id: 'admin-01',
-          name: finalName,
-          email: finalEmail,
-          title: finalRole,
-          department: settings.admin_department || 'Executive Administration'
-        }
-      });
-    }
-
-    // Check if Employer Login
-    const cleanId = identifier?.trim().toLowerCase();
+    const cleanId = identifier?.trim().toLowerCase() || '';
     const cleanPhone = cleanId ? cleanId.replace(/\D/g, '') : '';
+    const settings = db.getSettings();
+    const fixedAdminPassword = settings.admin_password || 'admin123';
+
+    // Check if Registered Employer Login first (for non-default employers)
     if (cleanId) {
       const employers = db.getEmployers();
       const employer = employers.find(em => {
+        if (em.id === 'emp-admin-01') return false;
         const matchEmail = em.email && em.email.toLowerCase() === cleanId;
         const emPhone = (em.phone || '').replace(/\D/g, '');
         const matchPhone = cleanPhone.length >= 7 && emPhone && emPhone.includes(cleanPhone);
@@ -433,7 +404,8 @@ router.post('/login', (req, res) => {
       });
 
       if (employer) {
-        if (employer.password && password && employer.password !== password) {
+        const expectedEmployerPassword = employer.password || fixedAdminPassword;
+        if (!password || password !== expectedEmployerPassword) {
           return res.status(401).json({
             success: false,
             error: 'Invalid employer password. Please check your credentials or click "Forgot Password".'
@@ -452,6 +424,50 @@ router.post('/login', (req, res) => {
           }
         });
       }
+    }
+
+    // Check if Root Admin Login
+    const adminEmail = (settings.admin_email || 'admin@worktrack.co').toLowerCase();
+    const companyEmail = (settings.company_email || 'zyrolix26@gmail.com').toLowerCase();
+    const isAdminIdentifier =
+      cleanId === 'admin' ||
+      cleanId === 'alex.morgan@worktrack.co' ||
+      cleanId === 'admin@worktrack.co' ||
+      cleanId === adminEmail ||
+      cleanId === companyEmail ||
+      cleanId === (settings.admin_name || 'hr & workspace admin').toLowerCase();
+
+    if (role === 'admin' || isAdminIdentifier) {
+      if (role === 'admin' && cleanId && !isAdminIdentifier) {
+        return res.status(401).json({
+          success: false,
+          error: `No employer or administrator account found matching "${identifier}".`
+        });
+      }
+
+      if (!password || password !== fixedAdminPassword) {
+        return res.status(401).json({
+          success: false,
+          error: 'Invalid admin password. Please enter your fixed password or click "Forgot Password".'
+        });
+      }
+
+      const finalName = admin_name || settings.admin_name || 'HR & Workspace Admin';
+      const finalRole = admin_role_title || settings.admin_role_title || 'HR & Operations Director';
+      const finalEmail = identifier && identifier.includes('@') ? identifier.trim() : (settings.admin_email || 'admin@worktrack.co');
+
+      return res.json({
+        success: true,
+        user: {
+          role: 'admin',
+          id: 'admin-01',
+          name: finalName,
+          email: finalEmail,
+          title: finalRole,
+          access_level: 'Super Admin',
+          department: settings.admin_department || 'Executive Administration'
+        }
+      });
     }
 
     // Otherwise Employee Login
@@ -483,8 +499,9 @@ router.post('/login', (req, res) => {
       });
     }
 
-    // Check employee password if custom password was set
-    if (employee.password && password && employee.password !== password) {
+    // Check employee password (default PIN: 1234 or custom reset password)
+    const expectedEmployeePassword = employee.password || '1234';
+    if (!password || password !== expectedEmployeePassword) {
       return res.status(401).json({
         success: false,
         error: 'Invalid password. Please check your credentials or click "Forgot Password" to reset it.'

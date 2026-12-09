@@ -40,7 +40,7 @@ import {
 export function WorkTrackApp() {
   const { currentUser, currentPath, isEmployee, isLoginModalOpen, setIsLoginModalOpen } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [leaveBadgeCount, setLeaveBadgeCount] = useState(6);
+  const [leaveBadgeCount, setLeaveBadgeCount] = useState(0);
   const [toast, setToast] = useState({ message: '', type: 'success' });
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');

@@ -18,14 +18,14 @@ import PayslipModal from '../components/PayslipModal';
 export default function Payroll({ onShowToast }) {
   const [payrollList, setPayrollList] = useState([]);
   const [stats, setStats] = useState({
-    netPayroll: 284580.0,
-    employeesPaid: 128,
-    monthlyCount: 112,
-    dailyCount: 16,
-    overtimePayment: 5400.0,
-    overtimeHours: 225,
-    status: 'Processed',
-    paymentDate: '31 October 2026'
+    netPayroll: 0,
+    employeesPaid: 0,
+    monthlyCount: 0,
+    dailyCount: 0,
+    overtimePayment: 0,
+    overtimeHours: 0,
+    status: 'Not Generated',
+    paymentDate: '—'
   });
   const [loading, setLoading] = useState(true);
 
@@ -172,33 +172,33 @@ export default function Payroll({ onShowToast }) {
         </div>
       </div>
 
-      {/* 4 Stat Cards Row - Exactly matches Screen 5 */}
+      {/* 4 Stat Cards Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="Net payroll"
-          value={`$${Number(stats.netPayroll || 284580).toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
-          subtext="+2.9% from September"
+          value={`$${Number(stats.netPayroll ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
+          subtext="Current pay period"
           trendType="neutral"
           dotColor="bg-blue-400"
         />
         <StatCard
           title="Employees paid"
-          value={stats.employeesPaid || 128}
-          subtext={`${stats.monthlyCount || 112} monthly • ${stats.dailyCount || 16} daily wage`}
+          value={stats.employeesPaid ?? 0}
+          subtext={`${stats.monthlyCount ?? 0} monthly • ${stats.dailyCount ?? 0} daily wage`}
           trendType="positive"
           dotColor="bg-emerald-400"
         />
         <StatCard
           title="Overtime payment"
-          value={`$${Number(stats.overtimePayment || 5400).toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
-          subtext={`${stats.overtimeHours || 225} approved overtime hours`}
+          value={`$${Number(stats.overtimePayment ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
+          subtext={`${stats.overtimeHours ?? 0} approved overtime hours`}
           trendType="neutral"
           dotColor="bg-cyan-400"
         />
         <StatCard
           title="Payroll status"
-          value={stats.status || 'Processed'}
-          subtext={`Paid on ${stats.paymentDate || '31 October 2026'}`}
+          value={stats.status || 'Not Generated'}
+          subtext={stats.paymentDate && stats.paymentDate !== '—' ? `Paid on ${stats.paymentDate}` : 'Generate payroll when ready'}
           trendType="purple"
           dotColor="bg-purple-400"
         />

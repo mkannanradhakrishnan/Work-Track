@@ -200,19 +200,8 @@ export default function TopNavbar({ activeTab, onSearchClick, isChatOpen, onTogg
               </div>
 
               <div className="space-y-2 mt-2 text-xs">
-                <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/30 flex gap-2.5">
-                  <CheckCircle className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-semibold text-slate-800 dark:text-slate-200">October Payroll Processed</p>
-                    <p className="text-slate-500 dark:text-slate-400 text-[11px]">$284,580 disbursed to 128 employees</p>
-                  </div>
-                </div>
-                <div className="p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors flex gap-2.5">
-                  <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-semibold text-slate-800 dark:text-slate-200">6 Leave Requests Pending</p>
-                    <p className="text-slate-500 dark:text-slate-400 text-[11px]">Sophie Chen, Ethan Brooks need review</p>
-                  </div>
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 text-center text-slate-500 dark:text-slate-400">
+                  No new notifications.
                 </div>
               </div>
             </div>

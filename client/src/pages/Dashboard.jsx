@@ -103,57 +103,57 @@ export default function Dashboard({ setActiveTab, onShowToast }) {
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 xl:grid-cols-8 gap-3.5">
         <StatCard
           title="Total employees"
-          value={metrics.totalEmployees?.value || '128'}
-          subtext={metrics.totalEmployees?.note || '+8 this month'}
+          value={metrics.totalEmployees?.value ?? 0}
+          subtext={metrics.totalEmployees?.note ?? 'Add your first employee'}
           trendType="neutral"
           dotColor="bg-blue-400"
         />
         <StatCard
           title="Present today"
-          value={metrics.presentToday?.value || '112'}
-          subtext={metrics.presentToday?.note || '87.5% attendance'}
+          value={metrics.presentToday?.value ?? 0}
+          subtext={metrics.presentToday?.note ?? '0.0% attendance'}
           trendType="positive"
           dotColor="bg-emerald-400"
         />
         <StatCard
           title="Absent today"
-          value={metrics.absentToday?.value || '8'}
-          subtext={metrics.absentToday?.note || '6.25% of workforce'}
+          value={metrics.absentToday?.value ?? 0}
+          subtext={metrics.absentToday?.note ?? '0.0% of workforce'}
           trendType="negative"
           dotColor="bg-rose-400"
         />
         <StatCard
           title="Late arrivals"
-          value={metrics.lateArrivals?.value || '6'}
-          subtext={metrics.lateArrivals?.note || 'After grace period'}
+          value={metrics.lateArrivals?.value ?? 0}
+          subtext={metrics.lateArrivals?.note ?? 'After grace period'}
           trendType="amber"
           dotColor="bg-amber-400"
         />
         <StatCard
           title="On leave"
-          value={metrics.onLeave?.value || '8'}
-          subtext={metrics.onLeave?.note || '8 requests pending'}
+          value={metrics.onLeave?.value ?? 0}
+          subtext={metrics.onLeave?.note ?? '0 requests pending'}
           trendType="purple"
           dotColor="bg-purple-400"
         />
         <StatCard
           title="Active shifts"
-          value={metrics.activeShifts?.value || '4'}
-          subtext={metrics.activeShifts?.note || '24/7 coverage'}
+          value={metrics.activeShifts?.value ?? 0}
+          subtext={metrics.activeShifts?.note ?? 'Configured templates'}
           trendType="neutral"
           dotColor="bg-sky-400"
         />
         <StatCard
           title="Overtime hours"
-          value={metrics.overtimeHours?.value || '186.5 h'}
-          subtext={metrics.overtimeHours?.note || 'November to date'}
+          value={metrics.overtimeHours?.value ?? '0 h'}
+          subtext={metrics.overtimeHours?.note ?? 'No overtime logged'}
           trendType="neutral"
           dotColor="bg-cyan-400"
         />
         <StatCard
           title="Monthly payroll"
-          value={metrics.monthlyPayroll?.value || '$284,580'}
-          subtext={metrics.monthlyPayroll?.note || 'October • +2.9%'}
+          value={metrics.monthlyPayroll?.value ?? '$0'}
+          subtext={metrics.monthlyPayroll?.note ?? 'No payroll generated yet'}
           trendType="neutral"
           dotColor="bg-indigo-400"
         />
@@ -199,9 +199,10 @@ export default function Dashboard({ setActiveTab, onShowToast }) {
           {/* Stacked Bar Graph Graphic */}
           <div className="h-56 flex items-end justify-between gap-4 sm:gap-6 pt-4 border-b border-slate-100 dark:border-[#1E2B3E] px-2 sm:px-6">
             {attendanceOverview.map((item, idx) => {
-              const presentH = (item.present / item.total) * 160;
-              const leaveH = (item.onLeave / item.total) * 160;
-              const absentH = (item.absent / item.total) * 160;
+              const denom = item.total || 1;
+              const presentH = (item.present / denom) * 160;
+              const leaveH = (item.onLeave / denom) * 160;
+              const absentH = (item.absent / denom) * 160;
 
               return (
                 <div key={idx} className="flex-1 flex flex-col items-center gap-2 group">
@@ -235,10 +236,10 @@ export default function Dashboard({ setActiveTab, onShowToast }) {
 
           <div className="flex justify-between items-center text-[11px] text-slate-400 mt-3 px-2">
             <span>0</span>
-            <span>32</span>
-            <span>64</span>
-            <span>96</span>
-            <span>128 employees</span>
+            <span>{Math.round((metrics.totalEmployees?.value ?? 0) * 0.25)}</span>
+            <span>{Math.round((metrics.totalEmployees?.value ?? 0) * 0.5)}</span>
+            <span>{Math.round((metrics.totalEmployees?.value ?? 0) * 0.75)}</span>
+            <span>{metrics.totalEmployees?.value ?? 0} employees</span>
           </div>
         </div>
 
@@ -261,7 +262,7 @@ export default function Dashboard({ setActiveTab, onShowToast }) {
             </div>
 
             <div className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-4">
-              $284,580
+              {metrics.monthlyPayroll?.value ?? '$0'}
             </div>
           </div>
 
@@ -341,7 +342,13 @@ export default function Dashboard({ setActiveTab, onShowToast }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-[#1E2B3E]">
-              {(data?.todayHighlights || []).map((emp) => (
+              {(data?.todayHighlights || []).length === 0 ? (
+                <tr>
+                  <td colSpan="6" className="py-8 px-6 text-center text-slate-400">
+                    No attendance records yet for {selectedDate}.
+                  </td>
+                </tr>
+              ) : (data?.todayHighlights || []).map((emp) => (
                 <tr
                   key={emp.id}
                   className="hover:bg-slate-50/80 dark:hover:bg-[#162238] transition-colors"
@@ -468,7 +475,9 @@ export default function Dashboard({ setActiveTab, onShowToast }) {
           </div>
 
           <div className="space-y-3 mt-4">
-            {needsAttention.items.map((item) => (
+            {needsAttention.items.length === 0 ? (
+              <p className="text-xs text-slate-400 py-4 text-center">All clear — no pending items.</p>
+            ) : needsAttention.items.map((item) => (
               <div
                 key={item.id}
                 onClick={() => setActiveTab(item.link || 'leaves')}

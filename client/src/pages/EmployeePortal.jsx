@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { apiUrl } from '../services/api';
 import PayslipModal from '../components/PayslipModal';
 import Modal from '../components/Modal';
 import {
@@ -125,7 +126,7 @@ export default function EmployeePortal({ onShowToast, onToggleChat }) {
 
   // Load Admin Company Location on Mount
   useEffect(() => {
-    fetch('/api/attendance/auto-config')
+    fetch(apiUrl('/api/attendance/auto-config'))
       .then(res => res.json())
       .then(data => {
         if (data.success && data.data) {
@@ -167,7 +168,7 @@ export default function EmployeePortal({ onShowToast, onToggleChat }) {
       setLoading(true);
       let loaded = false;
       try {
-        const res = await fetch(`/api/auth/employee-portal/${currentUser.id}`);
+        const res = await fetch(apiUrl(`/api/auth/employee-portal/${currentUser.id}`));
         if (res.ok) {
           const data = await res.json();
           if (data.success) {
@@ -437,7 +438,7 @@ export default function EmployeePortal({ onShowToast, onToggleChat }) {
       const dist = simulateAtOffice ? 12 : (userLocation?.distance || 14);
 
       try {
-        const res = await fetch('/api/auth/punch', {
+        const res = await fetch(apiUrl('/api/auth/punch'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -462,7 +463,7 @@ export default function EmployeePortal({ onShowToast, onToggleChat }) {
       if (!punchSuccess) {
         const now = new Date();
         const formattedTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
-        await fetch('/api/attendance/entry', {
+        await fetch(apiUrl('/api/attendance/entry'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -502,7 +503,7 @@ export default function EmployeePortal({ onShowToast, onToggleChat }) {
       const lng = simulateAtOffice ? companyLocation.office_longitude : (userLocation?.longitude || companyLocation.office_longitude);
       const dist = simulateAtOffice ? 12 : (userLocation?.distance || 14);
 
-      const res = await fetch('/api/attendance/auto-punch', {
+      const res = await fetch(apiUrl('/api/attendance/auto-punch'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -539,7 +540,7 @@ export default function EmployeePortal({ onShowToast, onToggleChat }) {
     }
     setSubmittingLeave(true);
     try {
-      const res = await fetch('/api/leaves', {
+      const res = await fetch(apiUrl('/api/leaves'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

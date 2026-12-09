@@ -70,11 +70,11 @@ router.get('/', (req, res) => {
       data: list,
       employeeBalances,
       stats: {
-        onLeaveToday: onLeaveEmployees || 8,
-        pendingCount: pendingCount || 6,
-        approvedCount: approvedCount || 14,
-        approvedDays: approvedDays || 28,
-        declinedCount: declinedCount || 2
+        onLeaveToday: onLeaveEmployees,
+        pendingCount,
+        approvedCount,
+        approvedDays,
+        declinedCount
       }
     });
   } catch (err) {

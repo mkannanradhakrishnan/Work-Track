@@ -88,7 +88,7 @@ router.get('/', (req, res) => {
     const completedShifts = list.filter(item => item.total_hours > 0);
     const avgDurationHours = completedShifts.length > 0
       ? (completedShifts.reduce((acc, curr) => acc + curr.total_hours, 0) / completedShifts.length)
-      : 7.8;
+      : 0;
 
     const avgHours = Math.floor(avgDurationHours);
     const avgMins = Math.round((avgDurationHours - avgHours) * 60);
@@ -98,7 +98,7 @@ router.get('/', (req, res) => {
       data: list,
       stats: {
         presentCount: totalPresent,
-        presentRate: ((totalPresent / (list.length || 1)) * 100).toFixed(1),
+        presentRate: list.length > 0 ? ((totalPresent / list.length) * 100).toFixed(1) : '0.0',
         absentCount: totalAbsent,
         leaveCount: totalOnLeave,
         lateCount: totalLate,

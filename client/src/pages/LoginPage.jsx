@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../services/api';
+import { api, apiUrl } from '../services/api';
 import Modal from '../components/Modal';
 import {
   User,
@@ -9,7 +9,6 @@ import {
   ArrowRight,
   AlertCircle,
   Mail,
-  Edit3,
   BadgeCheck,
   CheckCircle2,
   Info,
@@ -35,31 +34,22 @@ export default function LoginPage({ onShowToast }) {
     loginAsAdmin,
     loginAsEmployee,
     adminProfile,
-    updateAdminProfile,
     activeCompany,
     createCompanyPortal
   } = useAuth();
 
   const [mainTab, setMainTab] = useState('employee'); // 'employee' | 'admin' | 'create_company'
-  const [adminSubTab, setAdminSubTab] = useState('signin'); // 'signin' | 'rename'
 
   // Employee Login form state
   const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('1234');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [quickEmployees, setQuickEmployees] = useState([]);
 
-  // Existing Employers list
-  const [existingEmployers, setExistingEmployers] = useState([]);
-
-  // Admin Custom / Rename state
-  const [adminForm, setAdminForm] = useState({
-    name: adminProfile?.name || 'HR & Workspace Admin',
-    roleTitle: adminProfile?.roleTitle || 'HR & Operations Director',
-    email: adminProfile?.email || 'admin@worktrack.co',
-    password: '••••••••'
-  });
+  // Employer / Admin Login state (fixed password on backend)
+  const [adminIdentifier, setAdminIdentifier] = useState(adminProfile?.email || 'admin@worktrack.co');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
   const [adminLoading, setAdminLoading] = useState(false);
 
   // Create Company Portal Form State
@@ -102,59 +92,15 @@ export default function LoginPage({ onShowToast }) {
     return () => clearInterval(timer);
   }, [resendCooldown]);
 
-  // Load employees & employers when activeCompany changes
-  useEffect(() => {
-    const compId = activeCompany?.id || 'comp-acme-default';
-
-    // Fetch quick demo employees scoped to active company
-    fetch(`/api/employees?company_id=${compId}`)
-      .then(res => res.json())
-      .then(data => {
-        if (data.success && data.data && data.data.length > 0) {
-          setQuickEmployees(data.data.slice(0, 8));
-        } else {
-          // Fallback to quick employees endpoint
-          fetch('/api/auth/quick-employees')
-            .then(r => r.json())
-            .then(d => {
-              if (d.success && d.employees) {
-                setQuickEmployees(d.employees.slice(0, 8));
-              }
-            })
-            .catch(() => {});
-        }
-      })
-      .catch(() => {
-        // Local fallback
-        fetch('/api/auth/quick-employees')
-          .then(r => r.json())
-          .then(d => {
-            if (d.success && d.employees) setQuickEmployees(d.employees.slice(0, 8));
-          })
-          .catch(() => {});
-      });
-
-    // Load registered employers
-    fetch('/api/auth/employers')
-      .then(res => res.json())
-      .then(data => {
-        if (data.success && data.data) {
-          setExistingEmployers(data.data);
-        }
-      })
-      .catch(() => {
-        try {
-          const local = JSON.parse(localStorage.getItem('worktrack_employers') || '[]');
-          if (local.length > 0) setExistingEmployers(local);
-        } catch (e) {}
-      });
-  }, [activeCompany]);
-
-  // Handle Employee Login with multi-tiered fallback
+  // Handle Employee Login with strict credential verification
   const handleEmployeeLogin = async (e) => {
     e?.preventDefault();
     if (!identifier.trim()) {
       setError('Please enter your Employee ID, Email, or Phone number.');
+      return;
+    }
+    if (!password) {
+      setError('Please enter your PIN / Password.');
       return;
     }
     setLoading(true);
@@ -162,83 +108,73 @@ export default function LoginPage({ onShowToast }) {
 
     const cleanId = identifier.trim().toLowerCase();
 
-    // 1. Try dedicated /api/auth/login
     try {
-      const res = await fetch('/api/auth/login', {
+      const res = await fetch(apiUrl('/api/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier: cleanId, password })
       });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success && data.user) {
+      const data = await res.json();
+      if (res.ok && data.success && data.user) {
+        if (data.user.role === 'admin') {
+          loginAsAdmin(data.user);
+        } else {
           loginAsEmployee(data.user);
-          onShowToast?.(`Welcome back, ${data.user.name}!`);
-          setLoading(false);
-          return;
         }
+        onShowToast?.(`Welcome back, ${data.user.name}!`);
+        setLoading(false);
+        return;
       }
-    } catch (e) {
-      console.warn('Auth route unavailable, falling back to /api/employees', e);
+      setError(data.error || `Invalid credentials for "${identifier}".`);
+      setLoading(false);
+      return;
+    } catch (err) {
+      console.warn('Auth route unavailable', err);
+      setError('Authentication server is unreachable. Please ensure the backend server is running.');
+      setLoading(false);
     }
-
-    // 2. Fallback to /api/employees
-    try {
-      const res = await fetch(`/api/employees?company_id=${activeCompany?.id || ''}`);
-      if (res.ok) {
-        const data = await res.json();
-        const list = data.data || [];
-        const cleanPhone = cleanId.replace(/\D/g, '');
-        const match = list.find(emp => {
-          const matchId = emp.id?.toLowerCase() === cleanId;
-          const matchEmail = (emp.email?.toLowerCase() === cleanId) ||
-            (emp.secondary_email?.toLowerCase() === cleanId) ||
-            (cleanId.includes('kannan') && emp.email?.toLowerCase().includes('kannan'));
-          const matchName = emp.full_name?.toLowerCase() === cleanId || emp.full_name?.toLowerCase().includes(cleanId);
-          const p = (emp.phone || emp.phone_number || '').replace(/\D/g, '');
-          const matchPhone = cleanPhone.length >= 7 && p && p.includes(cleanPhone);
-          return matchId || matchEmail || matchName || matchPhone;
-        });
-
-        if (match) {
-          loginAsEmployee({
-            role: 'employee',
-            id: match.id,
-            name: match.full_name,
-            email: match.email,
-            phone: match.phone,
-            department: match.department,
-            designation: match.designation,
-            salary_type: match.salary_type,
-            monthly_salary: match.monthly_salary,
-            salary_per_day: match.daily_rate,
-            standard_hours_per_day: match.standard_hours,
-            overtime_rate_per_hour: match.overtime_rate,
-            assigned_shift_id: match.assigned_shift_id,
-            assigned_shift: { name: 'General Shift', start_time: '09:00', end_time: '18:00', grace_period_minutes: 15 },
-            status: match.status
-          });
-          onShowToast?.(`Welcome back, ${match.full_name}!`);
-          setLoading(false);
-          return;
-        }
-      }
-    } catch (e) {
-      console.warn('Employee directory fetch error', e);
-    }
-
-    setError(`No registered employee found matching "${identifier}" in this portal.`);
-    setLoading(false);
   };
 
-  // Handle Admin Sign In
-  const handleAdminLogin = () => {
-    loginAsAdmin({
-      ...adminProfile,
-      company_id: activeCompany?.id,
-      company_name: activeCompany?.name
-    });
-    onShowToast?.(`Welcome back, ${adminProfile?.name || 'Administrator'}!`);
+  // Handle Employer & Admin Sign In with fixed password verification
+  const handleAdminLogin = async (e) => {
+    e?.preventDefault();
+    if (!adminIdentifier.trim()) {
+      setError('Please enter your Employer or Administrator email.');
+      return;
+    }
+    if (!adminPassword) {
+      setError('Please enter your fixed administrator password.');
+      return;
+    }
+    setAdminLoading(true);
+    setError('');
+
+    try {
+      const res = await fetch(apiUrl('/api/auth/login'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          identifier: adminIdentifier.trim(),
+          password: adminPassword,
+          role: 'admin'
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.user) {
+        loginAsAdmin({
+          ...data.user,
+          company_id: activeCompany?.id,
+          company_name: activeCompany?.name
+        });
+        onShowToast?.(`Welcome back, ${data.user.name || 'Administrator'}!`);
+      } else {
+        setError(data.error || 'Invalid administrator/employer credentials.');
+      }
+    } catch (err) {
+      setError('Authentication server is unreachable. Please ensure the backend server is running.');
+    } finally {
+      setAdminLoading(false);
+    }
   };
 
   // Forgot Password: Step 1 Request OTP
@@ -323,8 +259,12 @@ export default function LoginPage({ onShowToast }) {
       });
       if (res.success) {
         setForgotStep('success');
-        setPassword(newPassword);
-        if (otpInfo?.user_id) setIdentifier(otpInfo.user_id);
+        if (otpInfo?.user_id === 'admin-01' || otpInfo?.user_id?.startsWith('emp-')) {
+          setAdminPassword(newPassword);
+        } else {
+          setPassword(newPassword);
+          if (otpInfo?.user_id) setIdentifier(otpInfo.user_id);
+        }
         onShowToast?.('Password successfully updated!', 'success');
       }
     } catch (err) {
@@ -341,56 +281,6 @@ export default function LoginPage({ onShowToast }) {
     setEnteredOtp('');
     setNewPassword('');
     setConfirmPassword('');
-  };
-
-  // Handle Rename Admin Submit
-  const handleRenameAdminSubmit = async (e) => {
-    e.preventDefault();
-    if (!adminForm.name.trim()) {
-      setError('Please enter a display name for the Administrator.');
-      return;
-    }
-    setAdminLoading(true);
-    setError('');
-
-    try {
-      const res = await fetch('/api/auth/rename-admin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: adminForm.name.trim(),
-          role_title: adminForm.roleTitle,
-          email: adminForm.email.trim()
-        })
-      });
-      const data = await res.json();
-
-      const newAdmin = {
-        name: adminForm.name.trim(),
-        roleTitle: adminForm.roleTitle,
-        email: adminForm.email.trim(),
-        access_level: 'Super Admin',
-        company_id: activeCompany?.id,
-        company_name: activeCompany?.name
-      };
-      updateAdminProfile(newAdmin);
-      loginAsAdmin(newAdmin);
-      onShowToast?.(data.message || `Administrator renamed to "${adminForm.name.trim()}"`);
-    } catch (err) {
-      const newAdmin = {
-        name: adminForm.name.trim(),
-        roleTitle: adminForm.roleTitle,
-        email: adminForm.email.trim(),
-        access_level: 'Super Admin',
-        company_id: activeCompany?.id,
-        company_name: activeCompany?.name
-      };
-      updateAdminProfile(newAdmin);
-      loginAsAdmin(newAdmin);
-      onShowToast?.(`Administrator renamed to "${adminForm.name.trim()}"`);
-    } finally {
-      setAdminLoading(false);
-    }
   };
 
   // Handle Create Company Portal Submit
@@ -556,201 +446,93 @@ export default function LoginPage({ onShowToast }) {
           )}
 
           {mainTab === 'admin' && (
-            /* TAB 2: EMPLOYER & ADMIN SECTION */
+            /* TAB 2: EMPLOYER & ADMIN SIGN IN (Fixed Password, No Rename on Login Page) */
             <div className="space-y-4">
-              {/* Employer Sub-tabs */}
-              <div className="flex bg-[#070B14] p-1 rounded-xl border border-[#1E293B] text-[11px] font-semibold">
-                <button
-                  type="button"
-                  onClick={() => { setAdminSubTab('signin'); setError(''); }}
-                  className={`flex-1 py-1.5 rounded-lg transition-colors ${
-                    adminSubTab === 'signin'
-                      ? 'bg-purple-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setAdminSubTab('rename'); setError(''); }}
-                  className={`flex-1 py-1.5 rounded-lg transition-colors flex items-center justify-center gap-1 ${
-                    adminSubTab === 'rename'
-                      ? 'bg-purple-600/30 text-purple-300 border border-purple-500/40 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <Edit3 className="w-3 h-3" />
-                  Rename Admin
-                </button>
-              </div>
-
-              {adminSubTab === 'signin' && (
-                /* 1. Quick Sign In */
-                <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-purple-950/25 border border-purple-500/30 text-slate-200">
-                    <div className="flex items-center gap-3 mb-2">
-                      <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 text-white font-bold flex items-center justify-center shadow-lg shadow-purple-600/25 text-sm">
-                        {adminProfile?.name?.split(' ').map(n => n[0]).join('').substring(0, 2) || 'AD'}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <h3 className="text-sm font-bold text-white">{adminProfile?.name || 'HR & Workspace Admin'}</h3>
-                          <BadgeCheck className="w-4 h-4 text-purple-400" />
-                        </div>
-                        <p className="text-xs text-purple-300">
-                          {adminProfile?.roleTitle || 'Operations Director'} • <span className="text-emerald-400 font-semibold">{adminProfile?.access_level || 'Super Admin'}</span>
-                        </p>
-                      </div>
+              <div className="p-4 rounded-xl bg-purple-950/25 border border-purple-500/30 text-slate-200">
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 text-white font-bold flex items-center justify-center shadow-lg shadow-purple-600/25 text-sm">
+                    {adminProfile?.name?.split(' ').map(n => n[0]).join('').substring(0, 2) || 'AD'}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-sm font-bold text-white">{adminProfile?.name || 'HR & Workspace Admin'}</h3>
+                      <BadgeCheck className="w-4 h-4 text-purple-400" />
                     </div>
-                    <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
-                      Complete administrative access to workforce analytics, employee directory, shift scheduling, overtime approvals, and monthly payroll.
+                    <p className="text-xs text-purple-300">
+                      {adminProfile?.roleTitle || 'Operations Director'} • <span className="text-emerald-400 font-semibold">{adminProfile?.access_level || 'Super Admin'}</span>
                     </p>
                   </div>
-
-                  <div className="space-y-3 text-xs">
-                    <div>
-                      <label className="block font-medium text-slate-300 mb-1">Employer / Admin Email</label>
-                      <input
-                        type="text"
-                        value={adminForm.email}
-                        onChange={(e) => setAdminForm({ ...adminForm, email: e.target.value })}
-                        className="w-full px-3 py-2.5 bg-[#070B14] border border-[#24334B] rounded-xl text-white focus:outline-none focus:border-purple-500 font-mono text-xs"
-                      />
-                    </div>
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="font-medium text-slate-300">Password</label>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setForgotModalOpen(true);
-                            setForgotStep('request');
-                            setForgotIdentifier(adminForm.email || 'admin@worktrack.co');
-                            setForgotError('');
-                          }}
-                          className="text-[11px] text-purple-400 hover:text-purple-300 font-semibold underline underline-offset-2 flex items-center gap-1 transition-colors"
-                        >
-                          <KeyRound className="w-3 h-3" />
-                          Forgot Password?
-                        </button>
-                      </div>
-                      <input
-                        type="password"
-                        value="••••••••••••"
-                        readOnly
-                        className="w-full px-3 py-2.5 bg-[#070B14] border border-[#24334B] rounded-xl text-slate-400 focus:outline-none font-mono text-xs"
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleAdminLogin}
-                    className="w-full py-2.5 px-4 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-purple-600/30"
-                  >
-                    Sign In as {adminProfile?.name?.split(' ')[0] || 'Admin'}
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-
-                  {/* Registered Employers Chips */}
-                  {existingEmployers.length > 1 && (
-                    <div className="pt-3 border-t border-[#1E293B]">
-                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-2">
-                        Other Registered Employers:
-                      </span>
-                      <div className="space-y-1.5 max-h-32 overflow-y-auto">
-                        {existingEmployers.map((emp) => (
-                          <button
-                            key={emp.id}
-                            type="button"
-                            onClick={() => {
-                              loginAsAdmin(emp);
-                              onShowToast?.(`Signed in as ${emp.name} (${emp.access_level})`);
-                            }}
-                            className="w-full p-2 rounded-lg bg-[#070B14] border border-[#1E293B] hover:border-purple-500/50 flex items-center justify-between text-left transition-all"
-                          >
-                            <div>
-                              <p className="text-xs font-bold text-white">{emp.name}</p>
-                              <p className="text-[10px] text-slate-400">{emp.title} • {emp.email}</p>
-                            </div>
-                            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-500/20 text-purple-300">
-                              {emp.access_level}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </div>
-              )}
+                <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
+                  Complete administrative access to workforce analytics, employee directory, shift scheduling, overtime approvals, and monthly payroll.
+                </p>
+              </div>
 
-              {adminSubTab === 'rename' && (
-                /* 3. Rename Root Admin Form */
-                <form onSubmit={handleRenameAdminSubmit} className="space-y-3 text-xs animate-in fade-in duration-150">
-                  <div className="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-300 text-[11px]">
-                    Customize the default Administrator's display name and job title.
+              <form onSubmit={handleAdminLogin} className="space-y-3 text-xs">
+                <div>
+                  <label className="block font-medium text-slate-300 mb-1">Employer / Admin Email</label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                    <input
+                      type="text"
+                      required
+                      value={adminIdentifier}
+                      onChange={(e) => setAdminIdentifier(e.target.value)}
+                      placeholder="admin@worktrack.co"
+                      className="w-full pl-9 pr-3 py-2.5 bg-[#070B14] border border-[#24334B] rounded-xl text-white focus:outline-none focus:border-purple-500 font-mono text-xs"
+                    />
                   </div>
+                </div>
 
-                  <div>
-                    <label className="block font-medium text-slate-300 mb-1">
-                      Rename Administrator (Display Name) *
-                    </label>
-                    <div className="relative">
-                      <User className="w-4 h-4 text-purple-400 absolute left-3 top-2.5" />
-                      <input
-                        type="text"
-                        required
-                        value={adminForm.name}
-                        onChange={(e) => setAdminForm({ ...adminForm, name: e.target.value })}
-                        placeholder="e.g. HR Director or Eleanor Vance"
-                        className="w-full pl-9 pr-3 py-2 bg-[#070B14] border border-[#24334B] rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block font-medium text-slate-300 mb-1">
-                      Role Title Option (Select or Customize)
-                    </label>
-                    <select
-                      value={adminForm.roleTitle}
-                      onChange={(e) => setAdminForm({ ...adminForm, roleTitle: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#070B14] border border-[#24334B] rounded-xl text-white focus:outline-none focus:border-purple-500"
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-medium text-slate-300">Fixed Password</label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForgotModalOpen(true);
+                        setForgotStep('request');
+                        setForgotIdentifier(adminIdentifier || 'admin@worktrack.co');
+                        setForgotError('');
+                      }}
+                      className="text-[11px] text-purple-400 hover:text-purple-300 font-semibold underline underline-offset-2 flex items-center gap-1 transition-colors"
                     >
-                      <option value="HR & Operations Director">HR & Operations Director</option>
-                      <option value="Human Resources Manager">Human Resources Manager</option>
-                      <option value="Company Owner & CEO">Company Owner & CEO</option>
-                      <option value="General Manager">General Manager</option>
-                      <option value="People & Culture Lead">People & Culture Lead</option>
-                      <option value="System & Operations Administrator">System & Operations Administrator</option>
-                    </select>
+                      <KeyRound className="w-3 h-3" />
+                      Forgot Password?
+                    </button>
                   </div>
-
-                  <div>
-                    <label className="block font-medium text-slate-300 mb-1">Administrator Email</label>
-                    <div className="relative">
-                      <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                      <input
-                        type="email"
-                        value={adminForm.email}
-                        onChange={(e) => setAdminForm({ ...adminForm, email: e.target.value })}
-                        placeholder="admin@company.com"
-                        className="w-full pl-9 pr-3 py-2 bg-[#070B14] border border-[#24334B] rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
-                      />
-                    </div>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                    <input
+                      type={showAdminPassword ? 'text' : 'password'}
+                      required
+                      value={adminPassword}
+                      onChange={(e) => setAdminPassword(e.target.value)}
+                      placeholder="Enter fixed administrator password"
+                      className="w-full pl-9 pr-10 py-2.5 bg-[#070B14] border border-[#24334B] rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAdminPassword(!showAdminPassword)}
+                      className="absolute right-3 top-3 text-slate-400 hover:text-slate-200"
+                    >
+                      {showAdminPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
+                  <span className="text-[11px] text-slate-500 mt-1 block">
+                    Enter your fixed administrator/employer password (or reset via Forgot Password).
+                  </span>
+                </div>
 
-                  <button
-                    type="submit"
-                    disabled={adminLoading}
-                    className="w-full mt-2 py-2.5 px-4 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-purple-600/30 disabled:opacity-50"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                    {adminLoading ? 'Saving...' : 'Save Renamed Admin & Sign In'}
-                  </button>
-                </form>
-              )}
+                <button
+                  type="submit"
+                  disabled={adminLoading}
+                  className="w-full py-2.5 px-4 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-purple-600/30 disabled:opacity-50"
+                >
+                  {adminLoading ? 'Verifying Credentials...' : `Sign In as ${adminProfile?.name?.split(' ')[0] || 'Admin'}`}
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </form>
             </div>
           )}
 

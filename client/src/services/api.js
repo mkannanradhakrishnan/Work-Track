@@ -1,4 +1,6 @@
-const BASE_URL = '/api';
+export const API_ROOT = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+export const apiUrl = (path) => `${API_ROOT}${path.startsWith('/') ? path : `/${path}`}`;
+const BASE_URL = apiUrl('/api');
 
 async function request(endpoint, options = {}) {
   const url = `${BASE_URL}${endpoint}`;
@@ -112,9 +114,11 @@ export const api = {
     return request(`/reports/export-data${qs ? `?${qs}` : ''}`);
   },
 
-  // Settings
+  // Settings & External MySQL Status
   getSettings: () => request('/settings'),
   updateSettings: (data) => request('/settings', { method: 'PUT', body: JSON.stringify(data) }),
+  getDatabaseStatus: () => request('/settings/database-status'),
+  syncMySql: () => request('/settings/sync-mysql', { method: 'POST' }),
 
   // Companies & Portals
   getCompanies: () => request('/companies'),

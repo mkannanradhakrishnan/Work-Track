@@ -62,13 +62,13 @@ router.get('/', (req, res) => {
       success: true,
       data: list,
       stats: {
-        totalHours: totalOtHours || 186.5,
-        approvedHours: approvedOtHours || 162.0,
-        pendingHours: pendingOtHours || 24.5,
+        totalHours: Number(totalOtHours.toFixed(1)),
+        approvedHours: Number(approvedOtHours.toFixed(1)),
+        pendingHours: Number(pendingOtHours.toFixed(1)),
         pendingCount,
-        totalPayment: totalPayment || 4476.0,
-        pendingPayment: pendingPayment || 588.0,
-        employeeCount: new Set(allOt.map(o => o.employee_id)).size || 42
+        totalPayment: Number(totalPayment.toFixed(2)),
+        pendingPayment: Number(pendingPayment.toFixed(2)),
+        employeeCount: new Set(allOt.map(o => o.employee_id)).size
       }
     });
   } catch (err) {

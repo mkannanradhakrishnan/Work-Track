@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { apiUrl } from '../services/api';
 import { User, Shield, Lock, ArrowRight, CheckCircle2, AlertCircle, Building2, Sparkles, X } from 'lucide-react';
 
 export default function LoginModal({ isOpen, onClose, onShowToast }) {
@@ -15,7 +16,7 @@ export default function LoginModal({ isOpen, onClose, onShowToast }) {
     if (isOpen) {
       setError('');
       // Fetch quick demo employees
-      fetch('/api/auth/quick-employees')
+      fetch(apiUrl('/api/auth/quick-employees'))
         .then(res => res.json())
         .then(data => {
           if (data.success && data.employees) {
@@ -41,7 +42,7 @@ export default function LoginModal({ isOpen, onClose, onShowToast }) {
 
     // 1. Try /api/auth/login
     try {
-      const res = await fetch('/api/auth/login', {
+      const res = await fetch(apiUrl('/api/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier: cleanId, password })
@@ -62,7 +63,7 @@ export default function LoginModal({ isOpen, onClose, onShowToast }) {
 
     // 2. Fallback to /api/employees
     try {
-      const res = await fetch('/api/employees');
+      const res = await fetch(apiUrl('/api/employees'));
       if (res.ok) {
         const data = await res.json();
         const list = data.data || [];

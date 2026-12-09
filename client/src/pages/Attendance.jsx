@@ -31,11 +31,11 @@ import Modal from '../components/Modal';
 export default function Attendance({ onShowToast }) {
   const [attendanceList, setAttendanceList] = useState([]);
   const [stats, setStats] = useState({
-    presentCount: 112,
-    presentRate: '87.5',
-    absentCount: 8,
-    lateCount: 6,
-    avgWorkingTime: '7h 48m'
+    presentCount: 0,
+    presentRate: '0.0',
+    absentCount: 0,
+    lateCount: 0,
+    avgWorkingTime: '0h 00m'
   });
   const [employees, setEmployees] = useState([]);
   const [shifts, setShifts] = useState([]);
@@ -311,32 +311,32 @@ export default function Attendance({ onShowToast }) {
         </div>
       </div>
 
-      {/* 4 Stat Cards Row - Exactly matches Screen 3 */}
+      {/* 4 Stat Cards Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="Present today"
-          value={stats.presentCount || 112}
-          subtext={`${stats.presentRate || '87.5'}% of employees`}
+          value={stats.presentCount ?? 0}
+          subtext={`${stats.presentRate ?? '0.0'}% of employees`}
           trendType="positive"
           dotColor="bg-emerald-400"
         />
         <StatCard
           title="Absent today"
-          value={stats.absentCount || 8}
+          value={stats.absentCount ?? 0}
           subtext="Follow up on absences"
           trendType="negative"
           dotColor="bg-rose-400"
         />
         <StatCard
           title="Late arrivals"
-          value={stats.lateCount || 6}
+          value={stats.lateCount ?? 0}
           subtext="After 09:15 AM"
           trendType="amber"
           dotColor="bg-amber-400"
         />
         <StatCard
           title="Average working time"
-          value={stats.avgWorkingTime || '7h 48m'}
+          value={stats.avgWorkingTime ?? '0h 00m'}
           subtext="Today's completed shifts"
           trendType="neutral"
           dotColor="bg-blue-400"

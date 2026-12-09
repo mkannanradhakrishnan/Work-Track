@@ -18,13 +18,13 @@ import Modal from '../components/Modal';
 export default function Overtime({ onShowToast }) {
   const [requests, setRequests] = useState([]);
   const [stats, setStats] = useState({
-    totalHours: 186.5,
-    approvedHours: 162.0,
-    pendingHours: 24.5,
-    pendingCount: 4,
-    totalPayment: 4476.0,
-    pendingPayment: 588.0,
-    employeeCount: 42
+    totalHours: 0,
+    approvedHours: 0,
+    pendingHours: 0,
+    pendingCount: 0,
+    totalPayment: 0,
+    pendingPayment: 0,
+    employeeCount: 0
   });
   const [loading, setLoading] = useState(true);
 
@@ -143,33 +143,33 @@ export default function Overtime({ onShowToast }) {
         </div>
       </div>
 
-      {/* 4 Stat Cards Row - Exactly matches Screen 4 */}
+      {/* 4 Stat Cards Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="Total overtime"
-          value={`${stats.totalHours || 186.5} h`}
-          subtext={`Across ${stats.employeeCount || 42} employees`}
+          value={`${stats.totalHours ?? 0} h`}
+          subtext={`Across ${stats.employeeCount ?? 0} employees`}
           trendType="neutral"
           dotColor="bg-blue-400"
         />
         <StatCard
           title="Approved hours"
-          value={`${stats.approvedHours || 162.0} h`}
-          subtext="Ready for November payroll"
+          value={`${stats.approvedHours ?? 0} h`}
+          subtext="Ready for payroll"
           trendType="positive"
           dotColor="bg-emerald-400"
         />
         <StatCard
           title="Pending approval"
-          value={`${stats.pendingHours || 24.5} h`}
-          subtext={`${stats.pendingCount || 4} requests need your review`}
+          value={`${stats.pendingHours ?? 0} h`}
+          subtext={`${stats.pendingCount ?? 0} requests need your review`}
           trendType="amber"
           dotColor="bg-amber-400"
         />
         <StatCard
           title="Estimated OT payment"
-          value={`$${Number(stats.totalPayment || 4476).toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
-          subtext={`Includes $${Number(stats.pendingPayment || 588).toFixed(2)} pending`}
+          value={`$${Number(stats.totalPayment ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
+          subtext={`Includes $${Number(stats.pendingPayment ?? 0).toFixed(2)} pending`}
           trendType="neutral"
           dotColor="bg-cyan-400"
         />

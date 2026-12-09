@@ -17,7 +17,7 @@ import {
   Building2,
   LocateFixed
 } from 'lucide-react';
-import { api } from '../services/api';
+import { api, apiUrl } from '../services/api';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 
@@ -49,7 +49,7 @@ export default function Settings({ onShowToast }) {
     }
     updateAdminProfile(adminForm);
     try {
-      await fetch('/api/auth/rename-admin', {
+      await fetch(apiUrl('/api/auth/rename-admin'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

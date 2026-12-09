@@ -26,8 +26,8 @@ router.get('/', (req, res) => {
         };
       });
 
-    // If month has no payroll yet, synthesize default or let user generate
-    if (list.length === 0 && month === '2026-10') {
+    // Only return generated records if there are employees and payroll wasn't run yet
+    if (list.length === 0 && month === '2026-10' && employees.length > 0) {
       const generated = generateMonthlyPayroll('2026-10');
       list = generated.map(p => {
         const emp = employees.find(e => e.id === p.employee_id);
@@ -65,14 +65,14 @@ router.get('/', (req, res) => {
       success: true,
       data: list,
       stats: {
-        netPayroll: netPayrollTotal || 284580.0,
-        employeesPaid: list.length || 128,
-        monthlyCount: monthlyEmployeesCount || 112,
-        dailyCount: dailyEmployeesCount || 16,
-        overtimePayment: otPaymentTotal || 5400.0,
-        overtimeHours: otHoursTotal || 225,
-        status: 'Processed',
-        paymentDate: `31 ${month === '2026-10' ? 'October' : 'November'} 2026`
+        netPayroll: netPayrollTotal,
+        employeesPaid: list.length,
+        monthlyCount: monthlyEmployeesCount,
+        dailyCount: dailyEmployeesCount,
+        overtimePayment: otPaymentTotal,
+        overtimeHours: otHoursTotal,
+        status: list.length > 0 ? 'Processed' : 'Not Generated',
+        paymentDate: list.length > 0 ? `31 ${month === '2026-10' ? 'October' : 'November'} 2026` : '—'
       }
     });
   } catch (err) {
