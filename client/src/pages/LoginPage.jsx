@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { api, apiUrl } from '../services/api';
+import { api, apiUrl, parseJsonSafe } from '../services/api';
 import Modal from '../components/Modal';
 import {
   User,
@@ -127,8 +127,8 @@ export default function LoginPage({ onShowToast }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier: cleanId, password })
       });
-      const data = await res.json();
-      if (res.ok && data.success && data.user) {
+      const data = await parseJsonSafe(res);
+      if (res.ok && data?.success && data?.user) {
         if (data.user.role === 'admin') {
           loginAsAdmin(data.user);
         } else {
@@ -138,7 +138,7 @@ export default function LoginPage({ onShowToast }) {
         setLoading(false);
         return;
       }
-      setError(data.error || `Invalid credentials for "${identifier}".`);
+      setError(data?.error || `Invalid credentials for "${identifier}".`);
       setLoading(false);
       return;
     } catch (err) {
@@ -172,8 +172,8 @@ export default function LoginPage({ onShowToast }) {
           role: 'admin'
         })
       });
-      const data = await res.json();
-      if (res.ok && data.success && data.user) {
+      const data = await parseJsonSafe(res);
+      if (res.ok && data?.success && data?.user) {
         loginAsAdmin({
           ...data.user,
           company_id: activeCompany?.id,
@@ -181,7 +181,7 @@ export default function LoginPage({ onShowToast }) {
         });
         onShowToast?.(`Welcome back, ${data.user.name || 'Administrator'}!`);
       } else {
-        setError(data.error || 'Invalid administrator/employer credentials.');
+        setError(data?.error || 'Invalid administrator/employer credentials.');
       }
     } catch (err) {
       setError('Authentication server is unreachable. Please ensure the backend server is running.');

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { apiUrl } from '../services/api';
+import { apiUrl, parseJsonSafe } from '../services/api';
 import { User, Shield, Lock, ArrowRight, AlertCircle, X } from 'lucide-react';
 
 export default function LoginModal({ isOpen, onClose, onShowToast }) {
@@ -36,8 +36,8 @@ export default function LoginModal({ isOpen, onClose, onShowToast }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier: cleanId, password })
       });
-      const data = await res.json();
-      if (res.ok && data.success && data.user) {
+      const data = await parseJsonSafe(res);
+      if (res.ok && data?.success && data?.user) {
         if (data.user.role === 'admin') {
           loginAsAdmin(data.user);
         } else {
@@ -48,7 +48,7 @@ export default function LoginModal({ isOpen, onClose, onShowToast }) {
         setLoading(false);
         return;
       }
-      setError(data.error || `Invalid credentials for "${identifier}".`);
+      setError(data?.error || `Invalid credentials for "${identifier}".`);
     } catch (err) {
       console.warn('Auth login error', err);
       setError('Authentication server is unreachable.');
@@ -76,8 +76,8 @@ export default function LoginModal({ isOpen, onClose, onShowToast }) {
           role: 'admin'
         })
       });
-      const data = await res.json();
-      if (res.ok && data.success && data.user) {
+      const data = await parseJsonSafe(res);
+      if (res.ok && data?.success && data?.user) {
         loginAsAdmin({
           ...data.user,
           company_id: activeCompany?.id,
@@ -86,7 +86,7 @@ export default function LoginModal({ isOpen, onClose, onShowToast }) {
         onShowToast?.(`Welcome back, ${data.user.name || 'Administrator'}!`);
         onClose?.();
       } else {
-        setError(data.error || 'Invalid administrator/employer credentials.');
+        setError(data?.error || 'Invalid administrator/employer credentials.');
       }
     } catch (err) {
       console.warn('Admin login error', err);

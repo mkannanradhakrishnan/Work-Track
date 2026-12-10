@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { apiUrl } from '../services/api';
+import { apiUrl, parseJsonSafe } from '../services/api';
 
 const AuthContext = createContext();
 
@@ -80,10 +80,10 @@ export function AuthProvider({ children }) {
     fetch(apiUrl('/api/companies'))
       .then(res => {
         if (!res.ok) throw new Error('Not ok');
-        return res.json();
+        return parseJsonSafe(res);
       })
       .then(data => {
-        if (data.success && Array.isArray(data.data)) {
+        if (data?.success && Array.isArray(data.data)) {
           const normalized = data.data.map(normalizeCompany).filter(Boolean);
           setCompanies(normalized);
           setActiveCompany(prev => {
@@ -104,9 +104,9 @@ export function AuthProvider({ children }) {
       .catch(() => {
         // Fallback to /api/auth/companies
         fetch(apiUrl('/api/auth/companies'))
-          .then(res => res.json())
+          .then(res => parseJsonSafe(res))
           .then(data => {
-            if (data.success && Array.isArray(data.data)) {
+            if (data?.success && Array.isArray(data.data)) {
               const normalized = data.data.map(normalizeCompany).filter(Boolean);
               setCompanies(normalized);
               setActiveCompany(prev => {
@@ -174,9 +174,9 @@ export function AuthProvider({ children }) {
         body: JSON.stringify(formData)
       });
       if (res.ok) {
-        const data = await res.json();
-        if (data.company) serverCompany = data.company;
-        if (data.admin) serverAdmin = data.admin;
+        const data = await parseJsonSafe(res);
+        if (data?.company) serverCompany = data.company;
+        if (data?.admin) serverAdmin = data.admin;
       } else {
         // Fallback to /api/auth/create-company
         const authRes = await fetch(apiUrl('/api/auth/create-company'), {
@@ -185,9 +185,9 @@ export function AuthProvider({ children }) {
           body: JSON.stringify(formData)
         });
         if (authRes.ok) {
-          const data = await authRes.json();
-          if (data.company) serverCompany = data.company;
-          if (data.admin) serverAdmin = data.admin;
+          const data = await parseJsonSafe(authRes);
+          if (data?.company) serverCompany = data.company;
+          if (data?.admin) serverAdmin = data.admin;
         }
       }
     } catch (e) {

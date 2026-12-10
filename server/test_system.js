@@ -12,6 +12,7 @@ import { triggerAbsentSms, triggerShiftPunchReminder } from './src/services/smsS
 import authRouter from './src/routes/auth.js';
 import chatRouter from './src/routes/chat.js';
 import dashboardRouter from './src/routes/dashboard.js';
+import employeesRouter from './src/routes/employees.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -360,8 +361,33 @@ try {
   console.log(`[MySQL Config Check] engine=${dbStat.engine}, host=${dbStat.host}:${dbStat.port}, db=${dbStat.database}, schemaTables=${requiredTables.length}`);
   console.log('✓ Test 11 Passed: External backend configured for MySQL (12 tables verified, Supabase removed).');
 
+  // 12. Test Employee Create & Update Routes Return Valid JSON & Persist Fields
+  const createEmpRes = await executeRoute(employeesRouter, 'POST', '/', {
+    id: 'TEST-EMP-99',
+    company_id: createdPortal.company.id,
+    full_name: 'Alice Tester',
+    email: 'alice.tester@testportal.com',
+    department: 'Engineering',
+    designation: 'QA Engineer',
+    salary_type: 'monthly',
+    monthly_salary: 4400,
+    allocated_paid_leaves: 20
+  });
+  if (createEmpRes.statusCode !== 201 || !createEmpRes.data?.success || createEmpRes.data?.data?.allocated_paid_leaves !== 20) {
+    throw new Error(`Employee POST / failed: status=${createEmpRes.statusCode}, data=${JSON.stringify(createEmpRes.data)}`);
+  }
+  const updateEmpRes = await executeRoute(employeesRouter, 'PUT', '/TEST-EMP-99', {
+    designation: 'Lead QA Engineer',
+    monthly_salary: 5500,
+    allocated_paid_leaves: 24
+  });
+  if (updateEmpRes.statusCode !== 200 || !updateEmpRes.data?.success || updateEmpRes.data?.data?.daily_rate !== 250 || updateEmpRes.data?.data?.allocated_paid_leaves !== 24) {
+    throw new Error(`Employee PUT /:id failed: status=${updateEmpRes.statusCode}, data=${JSON.stringify(updateEmpRes.data)}`);
+  }
+  console.log('✓ Test 12 Passed: Employee details create & update routes return valid JSON and persist fields.');
+
   console.log('=======================================================');
-  console.log('ALL WORKTRACK SYSTEM INTEGRATION TESTS PASSED (11/11)!');
+  console.log('ALL WORKTRACK SYSTEM INTEGRATION TESTS PASSED (12/12)!');
   console.log('=======================================================');
 } finally {
   // Restore clean empty initial portal snapshot so test data is not persisted

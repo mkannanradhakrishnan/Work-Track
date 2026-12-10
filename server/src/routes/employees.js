@@ -79,7 +79,7 @@ router.post('/', (req, res) => {
   try {
     const {
       id,
-      company_id = 'comp-acme-default',
+      company_id: bodyCompanyId,
       full_name,
       email,
       phone,
@@ -92,55 +92,65 @@ router.post('/', (req, res) => {
       standard_hours = 8,
       overtime_rate = 0,
       assigned_shift_id = 'shift-2',
+      allocated_paid_leaves = 18,
       status = 'Active'
-    } = req.body;
+    } = req.body || {};
 
-    if (!full_name || !email) {
+    const cleanName = String(full_name || '').trim();
+    const cleanEmail = String(email || '').trim();
+    const resolvedCompanyId = String(bodyCompanyId || req.headers['x-company-id'] || '').trim();
+
+    if (!cleanName || !cleanEmail) {
       return res.status(400).json({ success: false, error: 'Full name and email are required.' });
     }
 
     // Auto-generate employee ID if not provided, prefixed by company code if available
     let prefix = 'WT';
-    if (company_id && company_id !== 'comp-acme-default') {
-      const comp = db.getCompanyById(company_id);
+    if (resolvedCompanyId && resolvedCompanyId !== 'comp-acme-default') {
+      const comp = db.getCompanyById(resolvedCompanyId);
       if (comp?.code) prefix = comp.code;
     }
-    const newId = id || `${prefix}-${String(db.getEmployees().filter(e => !e.company_id || e.company_id === company_id).length + 1).padStart(3, '0')}`;
+    const cleanId = String(id || '').trim();
+    const newId = cleanId || `${prefix}-${String(db.getEmployees().filter(e => !e.company_id || e.company_id === resolvedCompanyId).length + 1).padStart(3, '0')}`;
 
     // Prevent duplicate ID or email
-    const existing = db.getEmployees().find(e => e.id === newId || e.email.toLowerCase() === email.toLowerCase());
+    const existing = db.getEmployees().find(
+      e => e.id?.toLowerCase() === newId.toLowerCase() || e.email?.toLowerCase() === cleanEmail.toLowerCase()
+    );
     if (existing) {
       return res.status(400).json({ success: false, error: 'Employee ID or email already exists.' });
     }
 
+    const numericMonthly = Number(monthly_salary) || 0;
     const calculatedDailyRate = salary_type === 'daily'
-      ? Number(daily_rate)
-      : Number((monthly_salary / 22).toFixed(2));
+      ? Number(daily_rate) || 0
+      : Number((numericMonthly / 22).toFixed(2));
 
     const calculatedOtRate = overtime_rate
-      ? Number(overtime_rate)
+      ? Number(overtime_rate) || 0
       : Number(((calculatedDailyRate / 8) * 1.5).toFixed(2));
 
     const employee = {
       id: newId,
-      company_id,
-      full_name,
-      email,
+      company_id: resolvedCompanyId,
+      full_name: cleanName,
+      email: cleanEmail,
       phone: phone || '',
       department: department || 'Engineering',
       designation: designation || 'Staff',
       joining_date: joining_date || new Date().toISOString().split('T')[0],
       salary_type,
-      monthly_salary: Number(monthly_salary) || 0,
+      monthly_salary: numericMonthly,
       daily_rate: calculatedDailyRate,
       standard_hours: Number(standard_hours) || 8,
       overtime_rate: calculatedOtRate,
-      assigned_shift_id,
-      status
+      assigned_shift_id: assigned_shift_id || 'shift-2',
+      allocated_paid_leaves: Number(allocated_paid_leaves ?? 18),
+      status: status || 'Active'
     };
 
     db.saveEmployee(employee);
-    db.addActivity(`New employee added: ${full_name}`, `${newId} joined as ${designation} in ${department}`, 'employee');
+    db.addActivity(`New employee added: ${cleanName}`, `${newId} joined as ${employee.designation} in ${employee.department}`, 'employee');
 
     res.status(201).json({ success: true, data: employee });
   } catch (err) {
@@ -154,14 +164,20 @@ router.put('/:id', (req, res) => {
     const existing = db.getEmployeeById(req.params.id);
     if (!existing) return res.status(404).json({ success: false, error: 'Employee not found' });
 
+    const body = req.body || {};
     const updated = {
       ...existing,
-      ...req.body,
-      id: existing.id // protect ID
+      ...body,
+      id: existing.id, // protect ID
+      monthly_salary: body.monthly_salary !== undefined ? (Number(body.monthly_salary) || 0) : existing.monthly_salary,
+      daily_rate: body.daily_rate !== undefined ? (Number(body.daily_rate) || 0) : existing.daily_rate,
+      standard_hours: body.standard_hours !== undefined ? (Number(body.standard_hours) || 8) : existing.standard_hours,
+      overtime_rate: body.overtime_rate !== undefined ? (Number(body.overtime_rate) || 0) : existing.overtime_rate,
+      allocated_paid_leaves: body.allocated_paid_leaves !== undefined ? Number(body.allocated_paid_leaves) : existing.allocated_paid_leaves
     };
 
-    if (req.body.monthly_salary && updated.salary_type === 'monthly') {
-      updated.daily_rate = Number((req.body.monthly_salary / 22).toFixed(2));
+    if (body.monthly_salary !== undefined && updated.salary_type === 'monthly') {
+      updated.daily_rate = Number((updated.monthly_salary / 22).toFixed(2));
     }
 
     db.saveEmployee(updated);

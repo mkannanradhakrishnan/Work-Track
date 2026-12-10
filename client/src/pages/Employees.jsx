@@ -38,7 +38,7 @@ export default function Employees({ onShowToast }) {
 
   // New Employee Form State
   const [formData, setFormData] = useState({
-    id: 'WT-129',
+    id: `${activeCompany?.code || 'WT'}-001`,
     full_name: '',
     email: '',
     phone: '+1 (555) 000-0000',
@@ -119,8 +119,8 @@ export default function Employees({ onShowToast }) {
     try {
       const payload = {
         ...formData,
-        company_id: activeCompany?.id || 'comp-acme-default',
-        company_name: activeCompany?.name || 'Zyrolix'
+        company_id: activeCompany?.id || '',
+        company_name: activeCompany?.name || ''
       };
       const res = await api.createEmployee(payload);
       if (res.success) {
@@ -128,10 +128,11 @@ export default function Employees({ onShowToast }) {
         fetchEmployees();
         // Reset or increment id
         const prefix = activeCompany?.code || 'WT';
-        const nextIdNum = parseInt(formData.id.replace(/\D/g, ''), 10) + 1;
+        const parsedDigits = parseInt(String(formData.id || '').replace(/\D/g, ''), 10);
+        const nextIdNum = Number.isNaN(parsedDigits) ? employees.length + 2 : parsedDigits + 1;
         setFormData({
           ...formData,
-          id: `${prefix}-${nextIdNum}`,
+          id: `${prefix}-${String(nextIdNum).padStart(3, '0')}`,
           full_name: '',
           email: '',
           phone: '+1 (555) 000-0000'
@@ -494,7 +495,7 @@ export default function Employees({ onShowToast }) {
               </label>
               <input
                 type="email"
-                placeholder="name@zyrolix.co"
+                placeholder="name@company.com"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 required

@@ -2,6 +2,18 @@ export const API_ROOT = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
 export const apiUrl = (path) => `${API_ROOT}${path.startsWith('/') ? path : `/${path}`}`;
 const BASE_URL = apiUrl('/api');
 
+export async function parseJsonSafe(res) {
+  const raw = await res.text();
+  if (!raw || !raw.trim()) {
+    return null;
+  }
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return { __nonJson: true, raw };
+  }
+}
+
 async function request(endpoint, options = {}) {
   const url = `${BASE_URL}${endpoint}`;
 
@@ -25,7 +37,24 @@ async function request(endpoint, options = {}) {
 
   try {
     const res = await fetch(url, config);
-    const data = await res.json();
+    const data = await parseJsonSafe(res);
+
+    if (data === null || data.__nonJson) {
+      const isRemoteHostWithoutApiUrl =
+        !API_ROOT &&
+        typeof window !== 'undefined' &&
+        !['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+      if (isRemoteHostWithoutApiUrl) {
+        throw new Error(
+          'Backend API URL is not configured (VITE_API_URL missing). Connect your deployed frontend to the Express/MySQL server.'
+        );
+      }
+      throw new Error(
+        `Backend returned an invalid or empty JSON response (HTTP ${res.status} on ${endpoint}). Please ensure the API server is running.`
+      );
+    }
+
     if (!res.ok) {
       throw new Error(data.error || `HTTP error ${res.status}`);
     }

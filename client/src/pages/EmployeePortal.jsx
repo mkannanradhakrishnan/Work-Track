@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { apiUrl } from '../services/api';
+import { apiUrl, parseJsonSafe } from '../services/api';
 import PayslipModal from '../components/PayslipModal';
 import Modal from '../components/Modal';
 import {
@@ -127,9 +127,9 @@ export default function EmployeePortal({ onShowToast, onToggleChat }) {
   // Load Admin Company Location on Mount
   useEffect(() => {
     fetch(apiUrl('/api/attendance/auto-config'))
-      .then(res => res.json())
+      .then(res => parseJsonSafe(res))
       .then(data => {
-        if (data.success && data.data) {
+        if (data?.success && data?.data) {
           setCompanyLocation({
             office_name: data.data.office_name || 'Zyrolix Headquarters',
             office_address: data.data.office_address || 'Punjai Puliyampatti , Erode',
@@ -170,8 +170,8 @@ export default function EmployeePortal({ onShowToast, onToggleChat }) {
       try {
         const res = await fetch(apiUrl(`/api/auth/employee-portal/${currentUser.id}`));
         if (res.ok) {
-          const data = await res.json();
-          if (data.success) {
+          const data = await parseJsonSafe(res);
+          if (data?.success) {
             setPortalData(data);
             loaded = true;
           }
@@ -450,8 +450,8 @@ export default function EmployeePortal({ onShowToast, onToggleChat }) {
           })
         });
         if (res.ok) {
-          const data = await res.json();
-          if (data.success) {
+          const data = await parseJsonSafe(res);
+          if (data?.success) {
             onShowToast?.(data.message || 'Attendance recorded successfully!');
             punchSuccess = true;
           }
@@ -516,12 +516,12 @@ export default function EmployeePortal({ onShowToast, onToggleChat }) {
         })
       });
 
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const data = await parseJsonSafe(res);
+      if (res.ok && data?.success) {
         onShowToast?.(data.message || `GPS punch verified at ${companyLocation.office_name}!`, 'success');
         loadPortalData();
       } else {
-        onShowToast?.(data.error || 'Attendance rejected: Not at authorized company location.', 'error');
+        onShowToast?.(data?.error || 'Attendance rejected: Not at authorized company location.', 'error');
       }
     } catch (e) {
       onShowToast?.('Could not connect to attendance service. Please ensure server is running.', 'error');
@@ -548,8 +548,8 @@ export default function EmployeePortal({ onShowToast, onToggleChat }) {
           ...leaveForm
         })
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await parseJsonSafe(res);
+      if (data?.success) {
         onShowToast?.('Leave request submitted to HR for approval');
         setLeaveForm({
           leave_type: 'Casual Leave',

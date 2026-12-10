@@ -62,6 +62,14 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Return JSON 404 for unknown /api routes instead of falling through to static HTML
+app.use('/api/*', (req, res) => {
+  res.status(404).json({
+    success: false,
+    error: `API endpoint not found: ${req.method} ${req.originalUrl}`
+  });
+});
+
 // Serve frontend static files if built
 const clientDistPath = path.resolve(__dirname, '../../client/dist');
 if (fs.existsSync(clientDistPath)) {
@@ -74,7 +82,10 @@ if (fs.existsSync(clientDistPath)) {
 // Error handling middleware
 app.use((err, req, res, next) => {
   console.error('[API Error]', err);
-  res.status(500).json({ success: false, error: err.message || 'Internal Server Error' });
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ success: false, error: 'Malformed JSON request body.' });
+  }
+  res.status(err.status || 500).json({ success: false, error: err.message || 'Internal Server Error' });
 });
 
 const server = app.listen(PORT, () => {
