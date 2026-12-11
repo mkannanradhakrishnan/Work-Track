@@ -96,11 +96,30 @@ function syncToMySql(fn) {
     .then(() => fn(mysqlPool))
     .then(() => {
       dbStatus.lastSync = new Date().toISOString();
+      dbStatus.error = null;
     })
     .catch((err) => {
+      dbStatus.error = err.message;
       console.error('[MySQL Sync Error]', err.message);
     });
   trackWrite(task);
+}
+
+function toNum(val, fallback = 0) {
+  if (val === null || val === undefined || val === '') return fallback;
+  const n = Number(val);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function toNullableInt(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const n = parseInt(val, 10);
+  return Number.isFinite(n) ? n : null;
+}
+
+function toStr(val, fallback = '') {
+  if (val === null || val === undefined) return fallback;
+  return String(val);
 }
 
 function parseJsonField(val, fallback) {
@@ -212,18 +231,18 @@ async function upsertCompanyMySql(pool, comp) {
        country = VALUES(country),
        is_default = VALUES(is_default)`,
     [
-      comp.id,
-      comp.code || 'ZYRO',
-      comp.name || 'Zyrolix',
-      comp.industry || '',
-      comp.currency || 'USD',
-      comp.currency_symbol || '$',
-      comp.email || '',
-      comp.phone || '',
-      comp.address || '',
-      comp.country || 'USA',
+      toStr(comp.id, `comp-${Date.now()}`),
+      toStr(comp.code, 'WT'),
+      toStr(comp.name, 'Company Portal'),
+      toStr(comp.industry, ''),
+      toStr(comp.currency, 'USD'),
+      toStr(comp.currency_symbol, '$'),
+      toStr(comp.email, ''),
+      toStr(comp.phone, ''),
+      toStr(comp.address, ''),
+      toStr(comp.country, 'USA'),
       comp.is_default ? 1 : 0,
-      comp.created_at || new Date().toISOString()
+      toStr(comp.created_at, new Date().toISOString())
     ]
   );
 }
@@ -305,39 +324,39 @@ async function upsertSettingsMySql(pool, s) {
        admin_password = VALUES(admin_password),
        extra_config = VALUES(extra_config)`,
     [
-      s.id || 1,
-      s.company_name || 'Zyrolix',
-      s.company_email || 'zyrolix26@gmail.com',
-      s.phone_number || '',
-      s.company_address || '',
+      toNum(s.id, 1),
+      toStr(s.company_name, 'WorkTrack'),
+      toStr(s.company_email, 'admin@worktrack.co'),
+      toStr(s.phone_number, ''),
+      toStr(s.company_address, ''),
       toJsonString(s.working_days, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']),
       toJsonString(s.holidays, []),
-      Number(s.standard_hours_per_day ?? 8),
-      s.timezone || 'America/New_York',
-      s.workday_starts_at || '09:00',
-      s.workday_ends_at || '17:00',
-      Number(s.late_grace_period_mins ?? 15),
-      Number(s.half_day_min_hours ?? 4),
+      toNum(s.standard_hours_per_day, 8),
+      toStr(s.timezone, 'America/New_York'),
+      toStr(s.workday_starts_at, '09:00'),
+      toStr(s.workday_ends_at, '17:00'),
+      toNum(s.late_grace_period_mins, 15),
+      toNum(s.half_day_min_hours, 4),
       s.allow_manual_attendance !== false ? 1 : 0,
-      s.currency || 'USD',
-      s.currency_symbol || '$',
-      s.payday_type || 'Last working day',
-      s.daily_salary_divisor || 'Working days in month',
-      Number(s.default_ot_multiplier ?? 1.5),
-      s.sms_provider || 'twilio',
-      s.sms_account_sid || '',
-      s.sms_auth_token || '',
-      s.sms_from_phone || '',
-      s.sms_msg91_auth_key || '',
-      s.sms_msg91_sender_id || '',
-      s.sms_msg91_dlt_template_id || '',
+      toStr(s.currency, 'USD'),
+      toStr(s.currency_symbol, '$'),
+      toStr(s.payday_type, 'Last working day'),
+      toStr(s.daily_salary_divisor, 'Working days in month'),
+      toNum(s.default_ot_multiplier, 1.5),
+      toStr(s.sms_provider, 'twilio'),
+      toStr(s.sms_account_sid, ''),
+      toStr(s.sms_auth_token, ''),
+      toStr(s.sms_from_phone, ''),
+      toStr(s.sms_msg91_auth_key, ''),
+      toStr(s.sms_msg91_sender_id, ''),
+      toStr(s.sms_msg91_dlt_template_id, ''),
       s.sms_auto_notify_absent !== false ? 1 : 0,
-      s.sms_absent_template || '',
+      toStr(s.sms_absent_template, ''),
       s.sms_auto_notify_shift_reminder !== false ? 1 : 0,
-      s.sms_shift_reminder_template || '',
-      s.sms_shift_checkout_reminder_template || '',
-      Number(s.default_paid_leaves_per_year ?? 18),
-      s.theme_preference || 'dark',
+      toStr(s.sms_shift_reminder_template, ''),
+      toStr(s.sms_shift_checkout_reminder_template, ''),
+      toNum(s.default_paid_leaves_per_year, 18),
+      toStr(s.theme_preference, 'dark'),
       toJsonString(s.auto_attendance || null),
       s.admin_name ?? null,
       s.admin_role_title ?? null,
@@ -365,17 +384,17 @@ async function upsertEmployerMySql(pool, emp) {
        permissions = VALUES(permissions),
        password = VALUES(password)`,
     [
-      emp.id,
-      emp.company_id || 'comp-acme-default',
-      emp.company_name || '',
-      emp.name,
-      emp.email,
-      emp.phone || '',
-      emp.title || 'Workspace Administrator',
-      emp.access_level || 'Super Admin',
+      toStr(emp.id, `emp-${Date.now()}`),
+      toStr(emp.company_id, ''),
+      toStr(emp.company_name, ''),
+      toStr(emp.name, 'Workspace Admin'),
+      toStr(emp.email, ''),
+      toStr(emp.phone, ''),
+      toStr(emp.title, 'Workspace Administrator'),
+      toStr(emp.access_level, 'Super Admin'),
       toJsonString(emp.permissions, ['all']),
       emp.password ?? null,
-      emp.created_at || new Date().toISOString()
+      toStr(emp.created_at, new Date().toISOString())
     ]
   );
 }
@@ -396,18 +415,18 @@ async function upsertShiftMySql(pool, shift) {
        color = VALUES(color),
        description = VALUES(description)`,
     [
-      shift.id,
-      shift.name,
-      shift.start_time,
-      shift.end_time,
-      Number(shift.break_duration_mins ?? 60),
-      Number(shift.working_hours ?? 8),
-      Number(shift.grace_period_mins ?? 15),
+      toStr(shift.id, `shift-${Date.now()}`),
+      toStr(shift.name, 'General Shift'),
+      toStr(shift.start_time, '09:00'),
+      toStr(shift.end_time, '17:00'),
+      toNum(shift.break_duration_mins, 60),
+      toNum(shift.working_hours, 8),
+      toNum(shift.grace_period_mins, 15),
       shift.is_overnight ? 1 : 0,
       toJsonString(shift.weekly_holidays, ['Sat', 'Sun']),
-      shift.color || '#3B82F6',
-      shift.description || '',
-      shift.created_at || new Date().toISOString()
+      toStr(shift.color, '#3B82F6'),
+      toStr(shift.description, ''),
+      toStr(shift.created_at, new Date().toISOString())
     ]
   );
 }
@@ -446,31 +465,31 @@ async function upsertEmployeeMySql(pool, emp) {
        avatar_color = VALUES(avatar_color),
        avatar_url = VALUES(avatar_url)`,
     [
-      emp.id,
-      emp.company_id || 'comp-acme-default',
-      emp.full_name,
-      emp.email,
+      toStr(emp.id, `WT-${Date.now()}`),
+      toStr(emp.company_id, ''),
+      toStr(emp.full_name, 'Employee'),
+      toStr(emp.email, ''),
       emp.secondary_email ?? null,
-      emp.phone || emp.phone_number || '',
-      emp.phone_number || emp.phone || '',
-      emp.department || 'Engineering',
-      emp.designation || 'Staff',
-      emp.joining_date || new Date().toISOString().split('T')[0],
-      emp.salary_type || 'monthly',
-      Number(emp.monthly_salary ?? 0),
-      Number(emp.daily_rate ?? emp.salary_per_day ?? 0),
-      Number(emp.salary_per_day ?? emp.daily_rate ?? 0),
-      Number(emp.standard_hours ?? emp.standard_hours_per_day ?? 8),
-      Number(emp.standard_hours_per_day ?? emp.standard_hours ?? 8),
-      Number(emp.overtime_rate ?? emp.overtime_rate_per_hour ?? 0),
-      Number(emp.overtime_rate_per_hour ?? emp.overtime_rate ?? 0),
-      emp.assigned_shift_id || 'shift-2',
-      emp.status || 'Active',
-      emp.allocated_paid_leaves ?? null,
+      toStr(emp.phone || emp.phone_number, ''),
+      toStr(emp.phone_number || emp.phone, ''),
+      toStr(emp.department, 'Engineering'),
+      toStr(emp.designation, 'Staff'),
+      toStr(emp.joining_date, new Date().toISOString().split('T')[0]),
+      toStr(emp.salary_type, 'monthly'),
+      toNum(emp.monthly_salary, 0),
+      toNum(emp.daily_rate ?? emp.salary_per_day, 0),
+      toNum(emp.salary_per_day ?? emp.daily_rate, 0),
+      toNum(emp.standard_hours ?? emp.standard_hours_per_day, 8),
+      toNum(emp.standard_hours_per_day ?? emp.standard_hours, 8),
+      toNum(emp.overtime_rate ?? emp.overtime_rate_per_hour, 0),
+      toNum(emp.overtime_rate_per_hour ?? emp.overtime_rate, 0),
+      toStr(emp.assigned_shift_id, 'shift-2'),
+      toStr(emp.status, 'Active'),
+      toNullableInt(emp.allocated_paid_leaves),
       emp.password ?? null,
-      emp.avatar_color || '#3B82F6',
+      toStr(emp.avatar_color, '#3B82F6'),
       emp.avatar_url ?? null,
-      emp.created_at || new Date().toISOString()
+      toStr(emp.created_at, new Date().toISOString())
     ]
   );
 }
@@ -502,25 +521,25 @@ async function upsertAttendanceMySql(pool, att) {
        verified_company_location = VALUES(verified_company_location),
        notes = VALUES(notes)`,
     [
-      att.id,
-      att.employee_id,
-      att.date,
+      toStr(att.id, `att-${Date.now()}`),
+      toStr(att.employee_id, ''),
+      toStr(att.date, new Date().toISOString().split('T')[0]),
       att.shift_id || null,
       att.check_in ?? null,
       att.check_out ?? null,
-      Number(att.total_hours ?? 0),
-      Number(att.regular_hours ?? 0),
-      Number(att.overtime_hours ?? 0),
-      att.status || 'Present',
-      Number(att.late_minutes ?? 0),
+      toNum(att.total_hours, 0),
+      toNum(att.regular_hours, 0),
+      toNum(att.overtime_hours, 0),
+      toStr(att.status, 'Present'),
+      toNum(att.late_minutes, 0),
       att.is_manual ? 1 : 0,
       att.punch_method ?? null,
       att.punch_location ?? null,
       att.device_info ?? null,
       att.face_verified ? 1 : 0,
       att.verified_company_location ? 1 : 0,
-      att.notes || '',
-      att.created_at || new Date().toISOString()
+      toStr(att.notes, ''),
+      toStr(att.created_at, new Date().toISOString())
     ]
   );
 }
@@ -542,19 +561,19 @@ async function upsertOvertimeMySql(pool, ot) {
        approved_by = VALUES(approved_by),
        reviewed_at = VALUES(reviewed_at)`,
     [
-      ot.id,
-      ot.employee_id,
-      ot.date,
-      Number(ot.regular_hours ?? 8),
-      Number(ot.actual_hours ?? 0),
-      Number(ot.ot_hours ?? 0),
-      Number(ot.ot_rate ?? 0),
-      Number(ot.payment ?? 0),
-      ot.status || 'Pending',
-      ot.notes || '',
+      toStr(ot.id, `ot-${Date.now()}`),
+      toStr(ot.employee_id, ''),
+      toStr(ot.date, new Date().toISOString().split('T')[0]),
+      toNum(ot.regular_hours, 8),
+      toNum(ot.actual_hours, 0),
+      toNum(ot.ot_hours, 0),
+      toNum(ot.ot_rate, 0),
+      toNum(ot.payment, 0),
+      toStr(ot.status, 'Pending'),
+      toStr(ot.notes, ''),
       ot.approved_by ?? null,
       ot.reviewed_at ?? null,
-      ot.created_at || new Date().toISOString()
+      toStr(ot.created_at, new Date().toISOString())
     ]
   );
 }
@@ -578,19 +597,19 @@ async function upsertLeaveMySql(pool, leave) {
        remaining_paid_leaves = VALUES(remaining_paid_leaves),
        reviewed_by = VALUES(reviewed_by)`,
     [
-      leave.id,
-      leave.employee_id,
-      leave.leave_type,
-      leave.start_date,
-      leave.end_date,
-      Number(leave.days_count ?? 1),
+      toStr(leave.id, `lv-${Date.now()}`),
+      toStr(leave.employee_id, ''),
+      toStr(leave.leave_type, 'Casual Leave'),
+      toStr(leave.start_date, new Date().toISOString().split('T')[0]),
+      toStr(leave.end_date, new Date().toISOString().split('T')[0]),
+      toNum(leave.days_count, 1),
       leave.is_paid !== false ? 1 : 0,
-      leave.reason || '',
-      leave.status || 'Pending',
-      leave.remaining_after_leave ?? null,
-      leave.remaining_paid_leaves ?? null,
+      toStr(leave.reason, ''),
+      toStr(leave.status, 'Pending'),
+      toNullableInt(leave.remaining_after_leave),
+      toNullableInt(leave.remaining_paid_leaves),
       leave.reviewed_by ?? null,
-      leave.created_at || new Date().toISOString()
+      toStr(leave.created_at, new Date().toISOString())
     ]
   );
 }
@@ -620,25 +639,25 @@ async function upsertPayrollMySql(pool, rec) {
        payment_date = VALUES(payment_date),
        payslip_number = VALUES(payslip_number)`,
     [
-      rec.id,
-      rec.month_year,
-      rec.employee_id,
-      rec.salary_type || 'monthly',
-      Number(rec.basic_pay ?? 0),
-      Number(rec.per_day_rate ?? 0),
-      Number(rec.working_days_in_month ?? 22),
-      Number(rec.present_days ?? 0),
-      Number(rec.paid_leaves ?? 0),
-      Number(rec.unpaid_leaves ?? 0),
-      Number(rec.ot_hours ?? 0),
-      Number(rec.ot_pay ?? 0),
-      Number(rec.bonus ?? 0),
-      Number(rec.deductions ?? 0),
-      Number(rec.net_salary ?? 0),
-      rec.status || 'Processed',
+      toStr(rec.id, `pay-${Date.now()}`),
+      toStr(rec.month_year, ''),
+      toStr(rec.employee_id, ''),
+      toStr(rec.salary_type, 'monthly'),
+      toNum(rec.basic_pay, 0),
+      toNum(rec.per_day_rate, 0),
+      toNum(rec.working_days_in_month, 22),
+      toNum(rec.present_days, 0),
+      toNum(rec.paid_leaves, 0),
+      toNum(rec.unpaid_leaves, 0),
+      toNum(rec.ot_hours, 0),
+      toNum(rec.ot_pay, 0),
+      toNum(rec.bonus, 0),
+      toNum(rec.deductions, 0),
+      toNum(rec.net_salary, 0),
+      toStr(rec.status, 'Processed'),
       rec.payment_date ?? null,
-      rec.payslip_number || '',
-      rec.created_at || new Date().toISOString()
+      toStr(rec.payslip_number, ''),
+      toStr(rec.created_at, new Date().toISOString())
     ]
   );
 }
@@ -655,16 +674,16 @@ async function upsertSmsLogMySql(pool, log) {
        gateway_response = VALUES(gateway_response),
        sent_at = VALUES(sent_at)`,
     [
-      log.id,
-      log.employee_id || 'unknown',
-      log.phone || '',
-      log.message_type || 'absence_alert',
-      log.date_for || new Date().toISOString().split('T')[0],
-      log.message_body || '',
-      log.status || 'Pending',
+      toStr(log.id, `sms-${Date.now()}`),
+      toStr(log.employee_id, 'unknown'),
+      toStr(log.phone, ''),
+      toStr(log.message_type, 'absence_alert'),
+      toStr(log.date_for, new Date().toISOString().split('T')[0]),
+      toStr(log.message_body, ''),
+      toStr(log.status, 'Pending'),
       log.error_message ?? null,
       log.gateway_response ?? null,
-      log.sent_at || new Date().toISOString()
+      toStr(log.sent_at, new Date().toISOString())
     ]
   );
 }
@@ -678,11 +697,11 @@ async function upsertActivityMySql(pool, act) {
        description = VALUES(description),
        type = VALUES(type)`,
     [
-      act.id,
-      act.title,
-      act.description || '',
-      act.type || 'general',
-      act.created_at || new Date().toISOString()
+      toStr(act.id, `act-${Date.now()}`),
+      toStr(act.title, 'Activity'),
+      toStr(act.description, ''),
+      toStr(act.type, 'general'),
+      toStr(act.created_at, new Date().toISOString())
     ]
   );
 }
@@ -711,18 +730,18 @@ async function upsertMessageMySql(pool, msg) {
        completed_by = VALUES(completed_by),
        completed_at = VALUES(completed_at)`,
     [
-      msg.id,
-      msg.type || 'common',
-      msg.category || 'general',
-      msg.company_id || 'comp-acme-default',
-      msg.sender_id,
-      msg.sender_name,
-      msg.sender_role || 'employee',
+      toStr(msg.id, `msg-${Date.now()}`),
+      toStr(msg.type, 'common'),
+      toStr(msg.category, 'general'),
+      toStr(msg.company_id, ''),
+      toStr(msg.sender_id, ''),
+      toStr(msg.sender_name, 'Team Member'),
+      toStr(msg.sender_role, 'employee'),
       msg.receiver_id ?? null,
       msg.receiver_name ?? null,
-      msg.content || '',
+      toStr(msg.content, ''),
       msg.task_title ?? null,
-      msg.priority || 'Normal',
+      toStr(msg.priority, 'Normal'),
       msg.assigned_to ?? null,
       msg.assigned_to_name ?? null,
       msg.task_status ?? null,
@@ -733,7 +752,7 @@ async function upsertMessageMySql(pool, msg) {
       msg.resolved_at ?? null,
       msg.completed_by ?? null,
       msg.completed_at ?? null,
-      msg.created_at || new Date().toISOString()
+      toStr(msg.created_at, new Date().toISOString())
     ]
   );
 }

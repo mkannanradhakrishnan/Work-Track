@@ -32,7 +32,13 @@ const PORT = process.env.PORT || 5000;
 
 // Enable CORS and JSON body parser
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
+app.use((req, res, next) => {
+  if (!req.body || typeof req.body !== 'object') {
+    req.body = {};
+  }
+  next();
+});
 
 // Initialize MySQL Database & Seed
 await initDatabase();

@@ -145,7 +145,12 @@ router.post('/', (req, res) => {
       standard_hours: Number(standard_hours) || 8,
       overtime_rate: calculatedOtRate,
       assigned_shift_id: assigned_shift_id || 'shift-2',
-      allocated_paid_leaves: Number(allocated_paid_leaves ?? 18),
+      allocated_paid_leaves:
+        allocated_paid_leaves === '' || allocated_paid_leaves === null || allocated_paid_leaves === undefined
+          ? 18
+          : Number.isFinite(Number(allocated_paid_leaves))
+            ? Number(allocated_paid_leaves)
+            : 18,
       status: status || 'Active'
     };
 
@@ -173,7 +178,12 @@ router.put('/:id', (req, res) => {
       daily_rate: body.daily_rate !== undefined ? (Number(body.daily_rate) || 0) : existing.daily_rate,
       standard_hours: body.standard_hours !== undefined ? (Number(body.standard_hours) || 8) : existing.standard_hours,
       overtime_rate: body.overtime_rate !== undefined ? (Number(body.overtime_rate) || 0) : existing.overtime_rate,
-      allocated_paid_leaves: body.allocated_paid_leaves !== undefined ? Number(body.allocated_paid_leaves) : existing.allocated_paid_leaves
+      allocated_paid_leaves:
+        body.allocated_paid_leaves === '' || body.allocated_paid_leaves === null || body.allocated_paid_leaves === undefined
+          ? existing.allocated_paid_leaves
+          : Number.isFinite(Number(body.allocated_paid_leaves))
+            ? Number(body.allocated_paid_leaves)
+            : existing.allocated_paid_leaves
     };
 
     if (body.monthly_salary !== undefined && updated.salary_type === 'monthly') {
